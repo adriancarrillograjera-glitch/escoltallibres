@@ -13098,13 +13098,20 @@ async function loadStoredIndex() {
 async function freeSpace() {
   try { const e = await navigator.storage.estimate(); return e.quota ? e.quota - e.usage : null; } catch (e) { return null; }
 }
-const audioType = (f) => (f.type && f.type !== "application/octet-stream" ? f.type : /\.mp3$/i.test(f.name) ? "audio/mpeg" : "audio/mp4");
+/* Tipo de audio fiable: el iPhone a veces entrega los .m4b sin tipo (o con uno que Safari no entiende)
+   y entonces Safari solo los reproduce si reconoce la cabecera. Lo decidimos nosotros por la extensión. */
+function audioType(f) {
+  const n = (f.name || "").toLowerCase(), t = (f.type || "").toLowerCase();
+  if (/\.mp3$/.test(n) || t === "audio/mpeg" || t === "audio/mp3") return "audio/mpeg";
+  if (/\.(m4b|m4a|mp4|aac)$/.test(n) || /m4b|m4a|mp4|aac/.test(t)) return "audio/mp4";
+  return t && t !== "application/octet-stream" ? t : "audio/mp4";
+}
 async function loadCopy(id) {
   const m = stored.get(id); if (!m || m.got < m.n) return null;
   try {
     const parts = await idb.run("a", "readonly", (t) => t.objectStore("a").getAll(chunkRange(id)));
     if (!parts || parts.length !== m.n) return null;
-    const f = new File(parts, m.name || "libro", { type: m.type });
+    const f = new File(parts, m.name || "libro", { type: audioType({ name: m.name, type: m.type }) });
     return f.size === m.size ? f : null;
   } catch (e) { return null; }
 }
@@ -13581,7 +13588,8 @@ function startPlayer(b, file, seekTo) {
   const prevUse = b.last || b.u || 0;
   cur = { b, file }; curIdx = -1; lastTick = null; pausedAt = null;
   if (objUrl) URL.revokeObjectURL(objUrl);
-  objUrl = URL.createObjectURL(file);
+  const typ = audioType(file);
+  objUrl = URL.createObjectURL(file.type === typ ? file : new Blob([file], { type: typ }));
   b.last = Date.now(); save();
   const cv = getCover(b.id);
   $("pCover").src = cv || ""; $("pCover").classList.toggle("hidden", !cv); $("pCover").alt = `Portada de ${b.title}`;
