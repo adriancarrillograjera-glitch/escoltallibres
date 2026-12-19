@@ -14119,16 +14119,41 @@ let viewAnimDone = null, libScroll = 0, playerMode = "push";
 function finishViewAnim() { if (viewAnimDone) viewAnimDone(); }
 const libLayers = () => [$("libView"), document.querySelector(".tabbar"), $("mini")].filter(Boolean);
 function overlayView(el, top) {
+  // Vista superpuesta del tamaño de la pantalla (no más): así el iPhone la mueve entera con la GPU, sin redibujar
   const cs = getComputedStyle(document.querySelector(".wrap"));
-  const st = { position: "fixed", top: top + "px", left: "0", right: "0", zIndex: "16", background: "var(--bg)", paddingTop: cs.paddingTop,
-    paddingLeft: cs.paddingLeft, paddingRight: cs.paddingRight, minHeight: "100vh", boxShadow: "0 0 44px rgba(0, 0, 0, .38)", willChange: "transform" };
+  const st = { position: "fixed", top: top + "px", left: "0", right: "0", height: (innerHeight - top) + "px", overflow: "hidden", zIndex: "16", background: "var(--bg)",
+    paddingTop: cs.paddingTop, paddingLeft: cs.paddingLeft, paddingRight: cs.paddingRight, boxShadow: "0 0 30px rgba(0, 0, 0, .32)", willChange: "transform, opacity" };
   Object.assign(el.style, st);
   return () => { for (const k in st) el.style[k] = ""; };
 }
-// Rectángulo de recorte que coincide con la barrita del reproductor, relativo a la vista superpuesta
 function miniRect() { const m = $("mini"); if (!m || m.classList.contains("hidden")) return null; const r = m.getBoundingClientRect(); return r.height ? r : null; }
-function clipTo(el, r) { const o = el.getBoundingClientRect(); return `inset(${r.top - o.top}px ${o.right - r.right}px ${o.bottom - r.bottom}px ${r.left - o.left}px round 30px)`; }
-const CLIP_FULL = "inset(0px 0px 0px 0px round 0px)";
+// Velo oscuro sobre la biblioteca (más barato que oscurecer la biblioteca entera)
+function dimmer() {
+  let d = $("navDim");
+  if (!d) { d = document.createElement("div"); d.id = "navDim"; Object.assign(d.style, { position: "fixed", inset: "0", background: "#000", opacity: "0", zIndex: "15", pointerEvents: "none" }); document.body.appendChild(d); }
+  return d;
+}
+// La portada vuela entre la barrita y el reproductor. Se dibuja en grande y se encoge con transform: nítida y fluida
+function flyCover(small, big, bigRadius, src, toSmall, ms) {
+  const g = document.createElement("img"); g.src = src; g.alt = ""; g.setAttribute("aria-hidden", "true");
+  Object.assign(g.style, { position: "fixed", left: big.left + "px", top: big.top + "px", width: big.width + "px", height: big.height + "px", margin: "0", zIndex: "17",
+    objectFit: "cover", pointerEvents: "none", transformOrigin: "0 0", willChange: "transform", borderRadius: bigRadius, boxShadow: "0 18px 40px rgba(0, 0, 0, .4)" });
+  document.body.appendChild(g);
+  const sm = { transform: `translate(${small.left - big.left}px, ${small.top - big.top}px) scale(${small.width / big.width})`, borderRadius: "50%" };
+  const bg = { transform: "none", borderRadius: bigRadius };
+  const a = g.animate(toSmall ? [bg, sm] : [sm, bg], { duration: ms, easing: EASE_UP, fill: "forwards" });
+  return () => { a.cancel(); g.remove(); };
+}
+const EASE_UP = "cubic-bezier(.2, .9, .22, 1)", UP_MS = 480;
+function coverFly(toSmall, ms) {
+  const pc = $("pCover"), mi = $("miniCover");
+  if (pc.classList.contains("hidden") || !pc.src || !mi.src || !mi.offsetWidth) return () => {};
+  const big = pc.getBoundingClientRect(), small = mi.getBoundingClientRect();
+  if (big.bottom < 0 || big.top > innerHeight) return () => {};
+  const undo = flyCover(small, big, getComputedStyle(pc).borderRadius, pc.src, toSmall, ms);
+  pc.style.visibility = "hidden"; mi.style.visibility = "hidden";
+  return () => { undo(); pc.style.visibility = ""; mi.style.visibility = ""; };
+}
 function showPlayer(mode = "push") {
   finishViewAnim();
   const mr = mode === "up" ? miniRect() : null; if (mode === "up" && !mr) mode = "push";
@@ -14140,12 +14165,19 @@ function showPlayer(mode = "push") {
   if (!fromLib || reduceMotion() || !pl.animate) { end(); return; }
   playerMode = mode;
   const clear = overlayView(pl, 0);
-  const a = mode === "up"
-    ? pl.animate([{ clipPath: clipTo(pl, mr), opacity: .4 }, { opacity: 1, offset: .35 }, { clipPath: CLIP_FULL, opacity: 1 }], { duration: NAV_MS + 40, easing: EASE_NAV })
-    : pl.animate([{ transform: "translateX(100%)" }, { transform: "none" }], { duration: NAV_MS, easing: EASE_NAV });
-  const back = mode === "up" ? [{ opacity: 1 }, { opacity: .5 }] : [{ transform: "none", opacity: 1 }, { transform: "translateX(-28%)", opacity: .5 }];
-  const others = libLayers().map((e) => e.animate(mode === "up" && e.id === "mini" ? [{ opacity: 1 }, { opacity: 0 }] : back, { duration: mode === "up" && e.id === "mini" ? 160 : NAV_MS, easing: EASE_NAV, fill: "forwards" }));
-  const done = () => { viewAnimDone = null; a.cancel(); others.forEach((o) => o.cancel()); clear(); end(); };
+  let anims = [], a, extra = () => {};
+  if (mode === "up") {
+    // El reproductor sube desde la barrita como una hoja y la portada vuela a su sitio
+    extra = coverFly(false, UP_MS);  // medir la portada antes de mover la hoja
+    a = pl.animate([{ transform: `translateY(${mr.top}px)`, opacity: 0 }, { opacity: 1, offset: .22 }, { transform: "none", opacity: 1 }], { duration: UP_MS, easing: EASE_UP });
+    anims = [dimmer().animate([{ opacity: 0 }, { opacity: .4 }], { duration: UP_MS, easing: EASE_UP, fill: "forwards" }),
+      $("mini").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" })];
+  } else {
+    a = pl.animate([{ transform: "translateX(100%)" }, { transform: "none" }], { duration: NAV_MS, easing: EASE_NAV });
+    const back = [{ transform: "none", opacity: 1 }, { transform: "translateX(-28%)", opacity: .5 }];
+    anims = libLayers().map((e) => e.animate(back, { duration: NAV_MS, easing: EASE_NAV, fill: "forwards" }));
+  }
+  const done = () => { viewAnimDone = null; a.cancel(); anims.forEach((o) => o.cancel()); extra(); clear(); end(); };
   viewAnimDone = done;
   a.onfinish = () => { if (viewAnimDone === done) done(); };
 }
@@ -14153,17 +14185,27 @@ function showLibrary() {
   finishViewAnim();
   const lib = $("libView"), pl = $("playView");
   const animate = !pl.classList.contains("hidden") && !reduceMotion() && pl.animate;
-  const clear = animate ? overlayView(pl, -window.scrollY) : null;
+  const top = -window.scrollY;
+  const clear = animate ? overlayView(pl, top) : null;
   lib.classList.remove("hidden"); document.body.classList.remove("in-player"); renderAll(); updateMini(true);
   window.scrollTo(0, libScroll);
   if (!animate) { pl.classList.add("hidden"); return; }
-  const mr = playerMode === "up" ? miniRect() : null, up = !!mr;
-  const a = up
-    ? pl.animate([{ clipPath: CLIP_FULL, opacity: 1 }, { opacity: 1, offset: .65 }, { clipPath: clipTo(pl, mr), opacity: 0 }], { duration: NAV_MS, easing: EASE_NAV, fill: "forwards" })
-    : pl.animate([{ transform: "none" }, { transform: "translateX(100%)" }], { duration: NAV_MS, easing: EASE_NAV, fill: "forwards" });
-  const front = up ? [{ opacity: .5 }, { opacity: 1 }] : [{ transform: "translateX(-28%)", opacity: .5 }, { transform: "none", opacity: 1 }];
-  const others = libLayers().map((e) => e.animate(up && e.id === "mini" ? [{ opacity: 0 }, { opacity: 0, offset: .55 }, { opacity: 1 }] : front, { duration: NAV_MS, easing: EASE_NAV }));
-  const done = () => { viewAnimDone = null; a.cancel(); others.forEach((o) => o.cancel()); clear(); pl.classList.add("hidden"); };
+  $("mini").getAnimations().forEach((x) => { if (x.animationName) x.finish(); });  // la barrita, ya en su sitio para medirla
+  const mr = playerMode === "up" ? miniRect() : null;
+  let anims = [], a, extra = () => {};
+  if (mr) {
+    // El reproductor baja hasta la barrita y la portada vuelve a ella
+    const ms = UP_MS - 40;
+    extra = coverFly(true, ms);
+    a = pl.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: .7 }, { transform: `translateY(${mr.top - top}px)`, opacity: 0 }], { duration: ms, easing: EASE_UP, fill: "forwards" });
+    anims = [dimmer().animate([{ opacity: .4 }, { opacity: 0 }], { duration: ms, easing: EASE_UP, fill: "forwards" }),
+      $("mini").animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: ms, fill: "forwards" })];
+  } else {
+    a = pl.animate([{ transform: "none" }, { transform: "translateX(100%)" }], { duration: NAV_MS, easing: EASE_NAV, fill: "forwards" });
+    const front = [{ transform: "translateX(-28%)", opacity: .5 }, { transform: "none", opacity: 1 }];
+    anims = libLayers().map((e) => e.animate(front, { duration: NAV_MS, easing: EASE_NAV }));
+  }
+  const done = () => { viewAnimDone = null; a.cancel(); anims.forEach((o) => o.cancel()); extra(); clear(); pl.classList.add("hidden"); };
   viewAnimDone = done;
   a.onfinish = () => { if (viewAnimDone === done) done(); };
 }
