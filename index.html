@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#12141a">
+<meta name="theme-color" content="#0f171b">
 <title>EscoltaLlibres</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -18,21 +18,23 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
 </script>
 <style>
   :root {
-    --bg: #12141a; --panel: #1b1e27; --panel2: #232734; --line: #2e3344;
-    --text: #e9e6df; --muted: #9a9fb0; --accent: #e0b04f; --accent-ink: #1a1405; --ok: #8cc79a; --ok-ink: #10200f; --danger: #e48a7a;
-    --bg-rgb: 18, 20, 26; --ph1: #2a2f3f; --ph2: #1b1e27; --active-bg: #2b2717;
+    --bg: #0f171b; --panel: #172228; --panel2: #1e2c33; --line: #293a42;
+    --text: #ece5d6; --muted: #93a3a8; --accent: #e0b04f; --accent-ink: #1a1405; --ok: #8cc79a; --ok-ink: #10200f; --danger: #e48a7a;
+    --bg-rgb: 15, 23, 27; --ph1: #1d4550; --ph2: #0c1f26; --active-bg: #2a2a1d;
+    --b-cream: #f1e4c6; --b-coral: #e98b6d; --b-rust: #c8643b; --b-gold: #e0b04f; --b-sage: #8fb39a;
     --ok-bg: #1d2a20; --ok-line: #36503b; --err-bg: #2a1d1d; --err-line: #5a3434; --err-text: #e8a0a0;
-    --glass: rgba(42, 46, 60, .52); --glass-line: rgba(255, 255, 255, .14); --glass-hi: rgba(255, 255, 255, .22); --glass-sh: rgba(0, 0, 0, .38);
-    --toast-bg: rgba(44, 48, 62, .92); --sel-bg: rgba(255, 255, 255, .13); --track: rgba(255, 255, 255, .12); --seg-on: #3a3f50;
+    --glass: rgba(30, 50, 58, .55); --glass-line: rgba(255, 255, 255, .14); --glass-hi: rgba(255, 255, 255, .22); --glass-sh: rgba(0, 0, 0, .38);
+    --toast-bg: rgba(30, 46, 54, .94); --sel-bg: rgba(255, 255, 255, .13); --track: rgba(255, 255, 255, .12); --seg-on: #2f4550;
     color-scheme: dark;
   }
   :root[data-theme="light"] {
-    --bg: #f2f2f7; --panel: #ffffff; --panel2: #e8e8ee; --line: #d5d5dd;
-    --text: #1c1c1e; --muted: #6a6a75; --accent: #9a6700; --accent-ink: #ffffff; --ok: #2e7d45; --ok-ink: #ffffff; --danger: #c0392b;
-    --bg-rgb: 242, 242, 247; --ph1: #e9e3d6; --ph2: #d9d4ca; --active-bg: #fbf0d6;
+    --bg: #f5efe3; --panel: #fffcf6; --panel2: #ece3d1; --line: #ddd2bd;
+    --text: #1f2a2e; --muted: #6b6a62; --accent: #9a6700; --accent-ink: #ffffff; --ok: #2e7d45; --ok-ink: #ffffff; --danger: #c0392b;
+    --bg-rgb: 245, 239, 227; --ph1: #1d4550; --ph2: #0c1f26; --active-bg: #f8ebcb;
+    --b-cream: #e6d3a8; --b-coral: #d9714f; --b-rust: #b4532c; --b-gold: #c99528; --b-sage: #6f9a80;
     --ok-bg: #e6f4ea; --ok-line: #a8d5b5; --err-bg: #fdecea; --err-line: #f0b4ac; --err-text: #a5281b;
-    --glass: rgba(255, 255, 255, .62); --glass-line: rgba(0, 0, 0, .08); --glass-hi: rgba(255, 255, 255, .9); --glass-sh: rgba(0, 0, 0, .14);
-    --toast-bg: rgba(255, 255, 255, .94); --sel-bg: rgba(0, 0, 0, .07); --track: rgba(0, 0, 0, .1); --seg-on: #ffffff;
+    --glass: rgba(255, 252, 244, .66); --glass-line: rgba(0, 0, 0, .08); --glass-hi: rgba(255, 255, 255, .9); --glass-sh: rgba(0, 0, 0, .14);
+    --toast-bg: rgba(255, 252, 244, .95); --sel-bg: rgba(0, 0, 0, .07); --track: rgba(0, 0, 0, .1); --seg-on: #fffcf6;
     color-scheme: light;
   }
   * { box-sizing: border-box; }
@@ -289,6 +291,32 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .setnote { font-size: 12px; color: var(--muted); margin: 7px 16px 0; }
   .setrow .del { color: var(--danger); background: none; border: none; padding: 6px 4px; flex: none; }
   body.no-marks #tabMarks, body.no-marks #addMark, body.no-marks #ptabMk { display: none !important; }
+  /* Personalidad: logo junto al nombre y colores de los lomos del icono */
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .brand .logo { width: 40px; height: 40px; flex: none; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .3)); }
+  body:not(.tab-books) .brand .logo, body:not(.tab-books) .spines { display: none; }
+  .top h1 .acc { color: var(--accent); }
+  .spines { display: flex; gap: 3px; margin: -4px 0 16px; }
+  .spines i { height: 4px; border-radius: 2px; display: block; }
+  .spines i:nth-child(1) { width: 26px; background: var(--b-coral); }
+  .spines i:nth-child(2) { width: 40px; background: var(--b-rust); }
+  .spines i:nth-child(3) { width: 58px; background: var(--b-gold); }
+  .spines i:nth-child(4) { width: 40px; background: var(--b-sage); }
+  .spines i:nth-child(5) { width: 26px; background: var(--b-cream); }
+  .chips button[aria-pressed="true"] { background: var(--b-cream); color: #1f2a2e; border-color: var(--b-cream); }
+  .card .bar > div { background: linear-gradient(90deg, var(--b-coral), var(--b-gold)); }
+  .card .badge { background: var(--b-coral); color: #2a130b; }
+  .card .badge.done { background: var(--b-sage); color: #10211a; }
+  .card .ph { color: var(--b-cream); }
+  .ghead { border-left: 5px solid var(--spine, var(--b-gold)); }
+  .setgroup h3::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; vertical-align: 1px; background: var(--spine, var(--b-gold)); }
+  .setgroup:nth-child(5n+1), .tile:nth-child(5n+1) { --spine: var(--b-coral); }
+  .setgroup:nth-child(5n+2), .tile:nth-child(5n+2) { --spine: var(--b-gold); }
+  .setgroup:nth-child(5n+3), .tile:nth-child(5n+3) { --spine: var(--b-sage); }
+  .setgroup:nth-child(5n+4), .tile:nth-child(5n+4) { --spine: var(--b-rust); }
+  .setgroup:nth-child(5n+5), .tile:nth-child(5n+5) { --spine: var(--b-cream); }
+  .tile { border-top: 3px solid var(--spine, var(--b-gold)); }
+  .mini .mprog div, .total .fill { background: linear-gradient(90deg, var(--b-coral), var(--b-gold)); }
   .phead { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px;
     position: sticky; top: calc(var(--sat) + 6px); z-index: 13; pointer-events: none; }
   .phead > * { pointer-events: auto; }
@@ -305,18 +333,21 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   }
 </style>
 </head>
-<body class="no-marks">
+<body class="no-marks tab-books">
 <div class="wrap">
 
   <!-- BIBLIOTECA -->
   <section id="libView">
     <div class="top">
-      <h1 id="libTitle">EscoltaLlibres</h1>
+      <div class="brand"><svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="lgbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4550"/><stop offset="1" stop-color="#0c1f26"/></linearGradient></defs>
+<rect width="1024" height="1024" rx="228" fill="url(#lgbg)"/>
+<g transform="translate(525 512) scale(1.22) translate(-553 -512)"><rect x="318" y="265" width="91" height="62" rx="10" fill="#f1e4c6"/><rect x="334" y="265" width="9" height="62" fill="#d3c19b"/><rect x="384" y="265" width="9" height="62" fill="#d3c19b"/><rect x="318" y="337" width="217" height="62" rx="10" fill="#e98b6d"/><rect x="334" y="337" width="9" height="62" fill="#c66d52"/><rect x="510" y="337" width="9" height="62" fill="#c66d52"/><rect x="390" y="358" width="74" height="20" rx="5" fill="#c66d52" opacity=".6"/><rect x="318" y="409" width="344" height="62" rx="10" fill="#c8643b"/><rect x="334" y="409" width="9" height="62" fill="#a44c2a"/><rect x="637" y="409" width="9" height="62" fill="#a44c2a"/><rect x="432" y="430" width="117" height="20" rx="5" fill="#a44c2a" opacity=".6"/><rect x="318" y="481" width="470" height="62" rx="10" fill="#e0b04f"/><rect x="334" y="481" width="9" height="62" fill="#b98b2f"/><rect x="763" y="481" width="9" height="62" fill="#b98b2f"/><rect x="473" y="502" width="160" height="20" rx="5" fill="#b98b2f" opacity=".6"/><rect x="318" y="553" width="344" height="62" rx="10" fill="#8fb39a"/><rect x="334" y="553" width="9" height="62" fill="#6f9480"/><rect x="637" y="553" width="9" height="62" fill="#6f9480"/><rect x="432" y="574" width="117" height="20" rx="5" fill="#6f9480" opacity=".6"/><rect x="318" y="625" width="217" height="62" rx="10" fill="#f1e4c6"/><rect x="334" y="625" width="9" height="62" fill="#d3c19b"/><rect x="510" y="625" width="9" height="62" fill="#d3c19b"/><rect x="390" y="646" width="74" height="20" rx="5" fill="#d3c19b" opacity=".6"/><rect x="318" y="697" width="91" height="62" rx="10" fill="#e98b6d"/><rect x="334" y="697" width="9" height="62" fill="#c66d52"/><rect x="384" y="697" width="9" height="62" fill="#c66d52"/></g></svg><h1 id="libTitle">EscoltaLlibres</h1></div>
       <div class="actions hidden">
         <button class="roundbtn glass" aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10a7.5 7.5 0 0 1 13.2-3.6L20 8.5M20 4v4.5h-4.5M19.5 14a7.5 7.5 0 0 1-13.2 3.6L4 15.5M4 20v-4.5h4.5"/></svg></button>
       </div>
     </div>
 
+    <div class="spines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div id="paneBooks">
       <div class="chips" id="chips" aria-label="Filtrar libros"></div>
       <div id="grid" class="grid"></div>
@@ -13438,10 +13469,17 @@ function chapterName(b, t) {
   return /^\d+$/.test(c) ? `Pista ${i + 1}` : c;
 }
 const APP_NAME = $("libTitle").textContent;
+/* «Escolta» + «Llibres» en dorado, solo en la pestaña Libros */
+function paintTitle(t) {
+  if (t === "books") { const m = APP_NAME.match(/^(.+?[a-zà-ÿ])([A-ZÀ-Ý].*)$/); if (m) { $("libTitle").textContent = m[1]; const sp = document.createElement("span"); sp.className = "acc"; sp.textContent = m[2]; $("libTitle").appendChild(sp); } }
+  document.body.classList.toggle("tab-books", t === "books");
+}
+paintTitle("books");
 function setLibTab(t) {
   if (t !== libTab) window.scrollTo(0, 0);
   libTab = t;
   $("libTitle").textContent = { books: APP_NAME, marks: "Marcadores", stats: "Estadísticas", set: "Ajustes" }[t];
+  paintTitle(t);
   for (const [k, id] of [["books", "tabBooks"], ["marks", "tabMarks"], ["stats", "tabStats"], ["set", "tabSet"]]) $(id).setAttribute("aria-selected", String(k === t));
   $("paneSet").classList.toggle("hidden", t !== "set");
   $("paneBooks").classList.toggle("hidden", t !== "books");
@@ -13909,8 +13947,9 @@ function renderChapters() {
   const groups = chapterGroups();
   if (groups) {
     const t = audio.currentTime || cur.b.pos || 0;
-    for (const g of groups) {
-      const li = document.createElement("li"); li.className = "grp";
+    const SPINES = ["--b-coral", "--b-rust", "--b-gold", "--b-sage", "--b-cream"];
+    for (const [gi, g] of groups.entries()) {
+      const li = document.createElement("li"); li.className = "grp"; li.style.setProperty("--spine", `var(${SPINES[gi % SPINES.length]})`);
       const caps = g.items.filter((c) => c.kind === "cap"), first = g.items[0], lastC = g.items[g.items.length - 1];
       const range = caps.length ? (caps.length === 1 ? `Capítulo ${caps[0].num}` : `Capítulos ${caps[0].num}–${caps[caps.length - 1].num}`) : `${g.items.length} pistas`;
       const isHere = t >= first.start - 0.05 && t < lastC.end;
@@ -13968,7 +14007,7 @@ function updateMini(force) {
 }
 $("mini").onclick = (e) => { if (e.target.closest("#miniPlay")) return; showPlayer(); };
 $("mini").onkeydown = (e) => { if (e.key === "Enter" && e.target.id === "mini") showPlayer(); };
-$("miniPlay").onclick = (e) => { e.stopPropagation(); audio.paused ? audio.play().catch(() => {}) : audio.pause(); };
+$("miniPlay").onclick = (e) => { e.stopPropagation(); audio.paused ? resumePlay().catch(() => {}) : audio.pause(); };
 function startPlayer(b, file, seekTo) {
   persist(true);
   const prevUse = b.last || b.u || 0;
@@ -14044,13 +14083,13 @@ function setMediaSession() {
 }
 if ("mediaSession" in navigator) {
   const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
-  set("play", () => audio.play()); set("pause", () => audio.pause());
+  set("play", () => { resumePlay().catch(() => {}); }); set("pause", () => audio.pause());
   set("previoustrack", () => $("prev").click()); set("nexttrack", () => $("next").click());
   set("seekbackward", () => $("back30").click()); set("seekforward", () => $("fwd30").click());
 }
 $("seek").addEventListener("input", () => { dragging = true; const c = chs[curIdx]; $("tCur").textContent = fmt(($("seek").value / 1000) * (c.end - c.start)); });
 $("seek").addEventListener("change", () => { const c = chs[curIdx]; audio.currentTime = c.start + ($("seek").value / 1000) * (c.end - c.start); dragging = false; persist(true); });
-$("play").onclick = () => (audio.paused ? audio.play().catch(() => toast("Pulsa de nuevo para reproducir")) : audio.pause());
+$("play").onclick = () => (audio.paused ? resumePlay().catch(() => toast("Pulsa de nuevo para reproducir")) : audio.pause());
 const skipS = () => +state.prefs.sk || 30;
 $("back30").onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - skipS()); persist(true); };
 $("fwd30").onclick = () => { audio.currentTime = Math.min((cur && cur.b.duration) || audio.duration || 0, audio.currentTime + skipS()); persist(true); };
@@ -14124,7 +14163,7 @@ function applyTheme() {
   const t = state.prefs.th || "auto";
   const mode = t === "auto" ? (mqLight.matches ? "light" : "dark") : t;
   document.documentElement.dataset.theme = mode;
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = mode === "light" ? "#f2f2f7" : "#12141a";
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = mode === "light" ? "#f5efe3" : "#0f171b";
   for (const b of $("themeSeg").children) b.setAttribute("aria-pressed", String(b.dataset.v === t));
 }
 applyTheme();
@@ -14170,14 +14209,41 @@ $("setUpd").onclick = async () => {
 };
 $("rewind").onchange = () => { state.prefs.rw = $("rewind").value; save(); };
 audio.addEventListener("seeking", () => { if (!audio.paused) return; pausedAt = null; });
-audio.addEventListener("play", () => {
+/* Reanudar: el retroceso se hace ANTES de darle a play. Saltar mientras el audio arranca
+   dejaba el iPhone colgado al reanudar desde los cascos con la pantalla apagada. */
+let watchdog = null, recovering = false;
+function resumePlay() {
   if (pausedAt) {
     const r = rewindFor(Date.now() - pausedAt); pausedAt = null;
     if (r && audio.currentTime > 1) { audio.currentTime = Math.max(0, audio.currentTime - r); rewindNote(r); }
   }
+  const p = audio.play();
+  armWatchdog();
+  return p;
+}
+/* Red de seguridad: si tras darle a play el audio no avanza, se recarga en el mismo punto */
+function armWatchdog() {
+  clearTimeout(watchdog);
+  const t0 = audio.currentTime;
+  watchdog = setTimeout(() => {
+    if (!cur || !audio.src || audio.paused || recovering) return;
+    if (audio.currentTime - t0 > 0.3) return;
+    recovering = true;
+    const t = audio.currentTime, src = audio.src, rate = audio.playbackRate;
+    audio.addEventListener("loadedmetadata", () => {
+      audio.currentTime = t; audio.playbackRate = rate;
+      audio.play().catch(() => {}).finally(() => { recovering = false; });
+    }, { once: true });
+    setTimeout(() => { recovering = false; }, 15000);
+    audio.src = src; audio.load();
+  }, 4000);
+}
+function setPlaybackState(st) { try { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = st; } catch (e) {} }
+audio.addEventListener("play", () => {
+  pausedAt = null; setPlaybackState("playing");
   lastTick = performance.now(); update(false);
 });
-audio.addEventListener("pause", () => { tickListen(); lastTick = null; if (!audio.ended) pausedAt = Date.now(); update(false); persist(true); });
+audio.addEventListener("pause", () => { clearTimeout(watchdog); setPlaybackState("paused"); tickListen(); lastTick = null; if (!audio.ended && !recovering) pausedAt = Date.now(); update(false); persist(true); });
 audio.addEventListener("ended", () => { tickListen(); lastTick = null; persist(true); });
 audio.addEventListener("error", () => { if (cur) toast("Este navegador no puede reproducir este archivo."); });
 window.addEventListener("pagehide", () => { tickListen(); persist(true); });
