@@ -123,6 +123,8 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .seekbar { margin-top: 16px; }
   .seekbar input { width: 100%; accent-color: var(--accent); }
   .times { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #tLeft { cursor: pointer; padding: 6px 0 6px 18px; margin: -6px 0; -webkit-tap-highlight-color: transparent; transition: opacity .15s; }
+  #tLeft:active { opacity: .5; }
   .controls { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 12px; }
   .controls button { background: none; border: none; color: var(--text); width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; padding: 0; position: relative; }
   .controls button:active { background: var(--sel-bg); }
@@ -503,10 +505,10 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
         <img class="cover" id="pCover" alt="">
         <p class="book" id="pBook"></p>
         <h2 id="pChap">—</h2>
-        <div class="sub" id="pSub"></div>
+        <div class="sub hidden" id="pSub"></div>
         <div class="seekbar">
           <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posición en el capítulo">
-          <div class="times"><span id="tCur">0:00</span><span id="tLeft">-0:00</span></div>
+          <div class="times"><span id="tCur">0:00</span><span id="tLeft" role="button" tabindex="0" title="Toca para ver la duración del capítulo">-0:00</span></div>
         </div>
         <div class="controls">
           <button id="prev" title="Capítulo anterior" aria-label="Capítulo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="2.6" height="14" rx="1.1" fill="currentColor"/><path fill="currentColor" d="M19.6 5.9v12.2c0 .8-.9 1.3-1.6.8l-9.3-6.1a1 1 0 0 1 0-1.6L18 5.1c.7-.5 1.6 0 1.6.8z"/></svg></button>
@@ -542,7 +544,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
         </div>
       </div>
       <div>
-        <div class="list-head">
+        <div class="list-head hidden">
           <div class="tabs" role="tablist" aria-label="Lista del libro" style="margin:0">
             <button role="tab" id="ptabCh" aria-selected="true">Capítulos</button>
             <button role="tab" id="ptabMk" aria-selected="false">Marcadores</button>
@@ -14302,7 +14304,7 @@ function update(force) {
   const len = c.end - c.start, pos = t - c.start, D = cur.b.duration || audio.duration || 0;
   if (!dragging) $("seek").value = Math.round((pos / len) * 1000) || 0;
   const rt = audio.playbackRate || 1;
-  $("tCur").textContent = fmt(pos); $("tLeft").textContent = "-" + fmt((len - pos) / rt);
+  $("tCur").textContent = fmt(pos); $("tLeft").textContent = state.prefs.tt ? fmt(len / rt) : "-" + fmt((len - pos) / rt);
   $("totalTxt").textContent = D ? `${Math.floor((t / D) * 100)} % · quedan ${leftTxt(D - t, rt)}` : fmt(t, true);
   $("totalFill").style.width = (D ? (t / D) * 100 : 0) + "%";
   rows[i].querySelector(".prog > div").style.width = Math.min(100, (pos / len) * 100) + "%";
@@ -14369,6 +14371,13 @@ $("gotoForm").addEventListener("submit", (e) => {
 });
 $("rate").onchange = () => { audio.playbackRate = +$("rate").value; if (cur) { cur.b.rate = +$("rate").value; cur.b.u = Date.now(); save(); } };
 $("backBtn").onclick = () => { persist(true); showLibrary(); };
+/* Tocar el tiempo de la derecha alterna entre lo que queda del capítulo y lo que dura (como en los reproductores de vídeo) */
+function toggleTimeLeft() {
+  state.prefs.tt = !state.prefs.tt; save(); update(false);
+  $("tLeft").setAttribute("aria-label", state.prefs.tt ? "Duración del capítulo. Toca para ver lo que queda" : "Tiempo que queda del capítulo. Toca para ver la duración");
+}
+$("tLeft").onclick = toggleTimeLeft;
+$("tLeft").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleTimeLeft(); } };
 
 let sleepAt = null, sleepEnd = null;
 function updatePills() {
