@@ -27,6 +27,14 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
     --toast-bg: rgba(30, 46, 54, .94); --sel-bg: rgba(255, 255, 255, .13); --track: rgba(255, 255, 255, .12); --seg-on: #2f4550;
     color-scheme: dark;
   }
+  /* Negro puro: en pantallas OLED los píxeles negros se apagan */
+  :root[data-theme="black"] {
+    --bg: #000000; --panel: #0e1113; --panel2: #171c1f; --line: #23292d;
+    --bg-rgb: 0, 0, 0; --active-bg: #1c1a0f;
+    --ok-bg: #111a13; --err-bg: #1c1212;
+    --glass: rgba(24, 30, 33, .62); --glass-line: rgba(255, 255, 255, .12); --glass-sh: rgba(0, 0, 0, .6);
+    --toast-bg: rgba(22, 27, 30, .95); --seg-on: #2a3236;
+  }
   :root[data-theme="light"] {
     --bg: #f5efe3; --panel: #fffcf6; --panel2: #ece3d1; --line: #ddd2bd;
     --text: #1f2a2e; --muted: #6b6a62; --accent: #9a6700; --accent-ink: #ffffff; --ok: #2e7d45; --ok-ink: #ffffff; --danger: #c0392b;
@@ -503,11 +511,11 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
         <div class="setlist">
           <div class="setrow"><span>Tema</span>
             <div class="seg" id="themeSeg" role="group" aria-label="Tema">
-              <button data-v="auto">Automático</button><button data-v="light">Claro</button><button data-v="dark">Oscuro</button>
+              <button data-v="auto">Automático</button><button data-v="light">Claro</button><button data-v="dark">Oscuro</button><button data-v="black">Negro</button>
             </div>
           </div>
         </div>
-        <p class="setnote">Automático sigue el modo claro u oscuro del iPhone.</p>
+        <p class="setnote">Automático sigue el modo claro u oscuro del iPhone. Negro usa fondo negro puro, que gasta algo menos de batería en pantallas OLED.</p>
       </div>
       <div class="setgroup"><h3>Reproducción</h3>
         <div class="setlist">
@@ -14521,7 +14529,7 @@ function applyTheme() {
   const t = state.prefs.th || "auto";
   const mode = t === "auto" ? (mqLight.matches ? "light" : "dark") : t;
   document.documentElement.dataset.theme = mode;
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = mode === "light" ? "#f5efe3" : "#0f171b";
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = mode === "light" ? "#f5efe3" : mode === "black" ? "#000000" : "#0f171b";
   for (const b of $("themeSeg").children) b.setAttribute("aria-pressed", String(b.dataset.v === t));
 }
 applyTheme();
