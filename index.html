@@ -130,7 +130,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .controls .skip svg { width: 34px; height: 34px; }
   .controls .skip span { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-38%); font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .controls .play { background: var(--accent); color: var(--accent-ink); width: 74px; height: 74px; box-shadow: 0 8px 22px rgba(0, 0, 0, .25); }
-  .controls .play:active { background: var(--accent); transform: scale(.96); }
+  .controls .play:active { background: var(--accent); }
   .controls .play svg { width: 34px; height: 34px; }
   .controls .play[data-s="p"] svg { margin-left: 3px; }
   .pills { display: flex; gap: 8px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
@@ -256,7 +256,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .tabgroup button { flex: 1; background: none; border: none; border-radius: 999px; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 2px; color: var(--text); font-size: 10.5px; font-weight: 600; padding: 0 4px; opacity: .82; transition: background .2s, color .2s; }
   .tabgroup button svg { width: 24px; height: 24px; }
-  .tabgroup button[aria-selected="true"] { background: var(--sel-bg); color: var(--accent); opacity: 1; }
+  .tabgroup button[aria-selected="true"] { color: var(--accent); opacity: 1; }
   .addbtn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); padding: 0; flex: none; align-self: flex-start; margin-top: -2px; }
   .addbtn svg { width: 22px; height: 22px; }
   body:not(.tab-books) .addbtn { display: none; }
@@ -348,6 +348,45 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
     .total { text-align: left; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
     input, select, textarea { font-size: 16px !important; }
+  }
+
+  /* ---- Movimiento: rápido, suave y sin estorbar ---- */
+  .tabgroup { position: relative; }
+  .tabgroup button { position: relative; z-index: 1; }
+  .tabpill { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 0; width: 0; border-radius: 999px; pointer-events: none;
+    background: var(--sel-bg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 10px rgba(0, 0, 0, .18); transform-origin: center; }
+  body button, body .card, body .mini, body ol.chs li { transition: scale .34s cubic-bezier(.34, 1.56, .64, 1), background-color .18s, color .18s, filter .18s, opacity .18s; }
+  body button:not(:disabled):active { scale: .93; transition-duration: .1s; }
+  body .tabgroup button:active { scale: .88; }
+  body .controls .play:active { scale: .92; filter: brightness(1.12); }
+  body .pill:active, body .seg button:active { filter: brightness(1.15); }
+  body .card:active { scale: .965; filter: brightness(1.08); transition-duration: .1s; }
+  body .mini:active:not(:has(button:active)) { scale: .98; transition-duration: .1s; }
+  body button.setrow:active, body .asheet .grp1 button:not(:disabled):active, body .ghead:active, body .shC:active { scale: 1; background-color: var(--sel-bg); }
+  body ol.chs li:not(.grp):active { background-color: var(--sel-bg); }
+  .controls .play svg, #miniPlay svg { animation: iconPop .26s cubic-bezier(.34, 1.56, .64, 1); }
+  #paneBooks:not(.hidden), #paneStats:not(.hidden), #paneSet:not(.hidden), #paneMarks:not(.hidden) { animation: paneIn .26s cubic-bezier(.2, .8, .2, 1); }
+  #playView:not(.hidden) { animation: viewUp .34s cubic-bezier(.2, .8, .2, 1); }
+  #libView:not(.hidden) { animation: fadeIn .22s ease-out; }
+  .mini:not(.hidden) { animation: miniIn .34s cubic-bezier(.34, 1.4, .64, 1); }
+  li.grp.open ol { animation: paneIn .22s ease-out; }
+  .sheetbg:not(.hidden) { animation: fadeIn .2s ease-out; }
+  .sheetbg:not(.hidden) .asheet { animation: sheetUp .32s cubic-bezier(.2, .9, .25, 1.04); }
+  .sheetbg.closing { animation: fadeOut .17s ease-in forwards; }
+  .sheetbg.closing .asheet { animation: sheetDown .17s ease-in forwards; }
+  .modal:not(.hidden) { animation: fadeIn .2s ease-out; }
+  .modal:not(.hidden) > .sheet { animation: popIn .28s cubic-bezier(.2, .9, .25, 1.04); }
+  @keyframes fadeIn { from { opacity: 0; } }
+  @keyframes fadeOut { to { opacity: 0; } }
+  @keyframes paneIn { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes viewUp { from { opacity: 0; transform: translateY(22px); } }
+  @keyframes miniIn { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+  @keyframes sheetUp { from { transform: translateY(105%); } }
+  @keyframes sheetDown { to { transform: translateY(105%); } }
+  @keyframes popIn { from { opacity: 0; transform: scale(.94); } }
+  @keyframes iconPop { from { transform: scale(.55); opacity: .4; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition-duration: 0s !important; }
   }
 </style>
 </head>
@@ -13098,7 +13137,8 @@ function sheet({ title, sub, options }) {
     const bg = $("asheet"), list = $("shList"); list.innerHTML = "";
     if (title) { const h = document.createElement("div"); h.className = "shT"; h.innerHTML = "<b></b><span></span>"; h.querySelector("b").textContent = title; h.querySelector("span").textContent = sub || ""; list.appendChild(h); }
     const prevFocus = document.activeElement;
-    const close = (v) => { bg.classList.add("hidden"); document.removeEventListener("keydown", onKey, true); if (prevFocus && prevFocus.focus) prevFocus.focus(); res(v); };
+    clearTimeout(bg._t); bg.classList.remove("closing");
+    const close = (v) => { bg.classList.add("closing"); clearTimeout(bg._t); bg._t = setTimeout(() => { bg.classList.add("hidden"); bg.classList.remove("closing"); }, reduceMotion() ? 0 : 170); document.removeEventListener("keydown", onKey, true); if (prevFocus && prevFocus.focus) prevFocus.focus(); res(v); };
     for (const o of options) {
       const b = document.createElement("button"); b.type = "button"; if (o.danger) b.className = "danger"; if (o.disabled) b.disabled = true;
       b.innerHTML = "<span></span>" + (o.checked ? ICON_CHECK : ""); b.querySelector("span").textContent = o.label;
@@ -13498,12 +13538,39 @@ function paintTitle(t) {
   document.body.classList.toggle("tab-books", t === "books");
 }
 paintTitle("books");
+/* Burbuja de la barra de pestañas: se desliza de una pestaña a otra con un toque «líquido» */
+var tabPill = null, pillX = null;
+const reduceMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function moveTabPill(animate) {
+  if (!tabPill) return;
+  const b = document.querySelector('.tabgroup button[aria-selected="true"]');
+  if (!b || !b.offsetWidth) return;
+  const x = b.offsetLeft, w = b.offsetWidth, from = pillX;
+  tabPill.style.width = w + "px"; tabPill.style.transform = `translateX(${x}px)`; pillX = x;
+  if (!animate || from === null || from === x || reduceMotion() || !tabPill.animate) return;
+  const dir = x > from ? 1 : -1, mid = (from + x) / 2;
+  tabPill.animate([
+    { transform: `translateX(${from}px) scale(1, 1)` },
+    { transform: `translateX(${mid}px) scale(1.2, .9)`, offset: .42 },
+    { transform: `translateX(${x + dir * 3}px) scale(.97, 1.03)`, offset: .78 },
+    { transform: `translateX(${x}px) scale(1, 1)` }
+  ], { duration: 440, easing: "cubic-bezier(.3, .7, .3, 1)" });
+}
+(function () {
+  const g = document.querySelector(".tabgroup"); if (!g) return;
+  tabPill = document.createElement("span"); tabPill.className = "tabpill"; tabPill.setAttribute("aria-hidden", "true");
+  g.prepend(tabPill);
+  if (window.ResizeObserver) new ResizeObserver(() => moveTabPill(false)).observe(g);
+  requestAnimationFrame(() => moveTabPill(false));
+})();
+document.addEventListener("touchstart", () => {}, { passive: true }); // activa :active en iPhone
 function setLibTab(t) {
   if (t !== libTab) window.scrollTo(0, 0);
   libTab = t;
   $("libTitle").textContent = { books: APP_NAME, marks: "Marcadores", stats: "Estadísticas", set: "Ajustes" }[t];
   paintTitle(t);
   for (const [k, id] of [["books", "tabBooks"], ["marks", "tabMarks"], ["stats", "tabStats"], ["set", "tabSet"]]) $(id).setAttribute("aria-selected", String(k === t));
+  moveTabPill(true);
   $("paneSet").classList.toggle("hidden", t !== "set");
   $("paneBooks").classList.toggle("hidden", t !== "books");
   $("paneMarks").classList.toggle("hidden", t !== "marks");
