@@ -13603,8 +13603,8 @@ async function listAudio(dir, depth = 0, out = []) {
 function paintDir() {
   $("setDirGroup").classList.toggle("hidden", !CAN_DIR);
   $("setDirName").textContent = dirState === "none" ? tr("Ninguna · toca para elegirla") : dirName;
-  let allSaved = false; try { allSaved = Object.keys(state.books).every((id) => hasCopy(id) || state.books[id].fin); } catch (e) {}  // al arrancar aún no se conocen las copias
-  $("dirNote").classList.toggle("hidden", !(dirState === "broken" || (dirState === "perm" && !allSaved)));
+  // Chrome en Android olvida el permiso al cerrar la app: se vuelve a pedir al tocar un libro, sin aviso.
+  $("dirNote").classList.toggle("hidden", dirState !== "broken");
   $("dirNoteS").textContent = dirState === "broken" ? tr("No consigo abrirla. Si le cambiaste el nombre o la moviste, vuelve a elegirla.") : tr("Chrome necesita permiso para volver a leerla.");
   $("dirGo").textContent = dirState === "broken" ? tr("Elegirla") : tr("Permitir");
 }
@@ -13726,16 +13726,6 @@ async function saveCopy(b, file) {
     await dialog({ title: "No se ha podido terminar la copia", text: low ? "La app se ha quedado sin espacio. Libera espacio en el iPhone y vuelve a intentarlo desde el menú ⋯ del libro." : Tr`Se ha guardado el ${Math.floor((m.got / m.n) * 100)} %. La próxima vez que elijas el archivo seguirá desde ahí. (${(e && e.message) || e})` });
     return false;
   }
-}
-/* Android: Chrome olvida el permiso de la carpeta cada vez que se cierra la app. El libro se guarda
-   dentro de la app la primera vez que se abre y desde entonces se abre sin pedir nada (como en el iPhone). */
-async function keepInApp(b, file) {
-  if (!IS_ANDROID) return;
-  await storedReady;
-  if (hasCopy(b.id) || copying || b.noCopy) return;
-  const free = await freeSpace();
-  if (free === null || free > file.size * 1.5 + 5e8) setTimeout(() => { if (!copying && !hasCopy(b.id)) saveCopy(b, file); }, 1500);
-  else setTimeout(() => offerCopy(b, file), 800);
 }
 async function offerCopy(b, file) {
   if (hasCopy(b.id) || copying || (window.showOpenFilePicker && !IS_ANDROID) || b.noCopy) return;
@@ -14233,7 +14223,6 @@ async function openBook(id, seekTo) {
   if (!file) return askForFile(b, seekTo);
   sessionFiles.set(id, file);
   startPlayer(b, file, seekTo);
-  keepInApp(b, file);
 }
 async function askForFile(b, seekTo) {
   const r = await dialog({
@@ -14255,7 +14244,7 @@ async function askForFile(b, seekTo) {
     delete b.pending; const cv = await shrinkCover(m.coverBlob); if (cv) { if (b.cc) setOrigCover(b.id, cv); else setCover(b.id, cv); } save();
   }
   startPlayer(b, file, seekTo);
-  if (IS_ANDROID) keepInApp(b, file); else if (!handle) setTimeout(() => offerCopy(b, file), 800);
+  if (!handle) setTimeout(() => offerCopy(b, file), 800);
 }
 
 /* ---------- Reproductor ---------- */
@@ -14713,7 +14702,7 @@ async function renderSettings() {
   const ids = [...stored.keys()].filter((id) => state.books[id]);
   const box = $("setCopies"); box.innerHTML = "";
   if (!ids.length) box.innerHTML = '<div class="setrow"><span class="muted">Ningún libro guardado dentro de la app</span></div>';
-  box.closest(".setgroup").classList.toggle("hidden", !!window.showOpenFilePicker && !IS_ANDROID && !ids.length);  // con Chrome se usa el archivo original, no copias
+  box.closest(".setgroup").classList.toggle("hidden", !!window.showOpenFilePicker && !ids.length);  // con Chrome se usa el archivo original, no copias
   let tot = 0;
   for (const id of ids) {
     const m = stored.get(id), b = state.books[id]; tot += m.size;
