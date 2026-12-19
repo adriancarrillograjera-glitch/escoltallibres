@@ -367,6 +367,15 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   body ol.chs li:not(.grp):active { background-color: var(--sel-bg); }
   .controls .play svg, #miniPlay svg { animation: iconPop .26s cubic-bezier(.34, 1.56, .64, 1); }
   .wrap { overflow-x: clip; }
+  .bknote { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 12px 8px 12px 14px; background: var(--panel); border: 1px solid var(--line);
+    border-left: 4px solid var(--b-coral); border-radius: 14px; animation: paneIn .3s ease-out; }
+  .bknote > div { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; }
+  .bknote b { display: block; font-size: 14px; }
+  .bknote span { color: var(--muted); }
+  .bknote .bkgo { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; border: none; background: var(--accent); color: var(--accent-ink); font-weight: 650; font-size: 14px; }
+  .bknote .bkx { flex: none; width: 34px; height: 34px; border-radius: 50%; border: none; background: none; color: var(--muted); display: grid; place-items: center; padding: 0; }
+  .bknote .bkx svg { width: 18px; height: 18px; }
+  .ovl .phead, .ovl .now { position: static !important; }
   .mini:not(.hidden) { animation: miniIn .34s cubic-bezier(.34, 1.4, .64, 1); }
   li.grp.open ol { animation: paneIn .22s ease-out; }
   .sheetbg:not(.hidden) { animation: fadeIn .2s ease-out; }
@@ -410,6 +419,11 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
         <button class="filterbtn" id="filterBtn" aria-label="Filtrar libros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M7 12h10M10 17.5h4"/></svg><span id="filterTxt"></span></button>
       </div>
       <div id="grid" class="grid"></div>
+      <div class="bknote hidden" id="bkNote">
+        <div><b>Guarda una copia de tu progreso</b><span id="bkNoteTxt"></span></div>
+        <button class="bkgo" id="bkGo">Guardar</button>
+        <button class="bkx" id="bkX" aria-label="Recordármelo más tarde"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
       <div id="empty" class="empty hidden"></div>
     </div>
 
@@ -462,10 +476,10 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
       <div class="setgroup"><h3>Datos</h3>
         <div class="setlist">
           <button class="setrow" id="syncBtn">Sincronizar con otro dispositivo</button>
-          <button class="setrow" id="setCopy">Copiar progreso (copia de seguridad)</button>
-          <button class="setrow" id="setPaste">Pegar progreso</button>
+          <button class="setrow" id="setBackup"><span>Guardar copia de seguridad<small id="setBackupWhen"></small></span></button>
+          <button class="setrow" id="setRestore">Recuperar una copia</button>
         </div>
-        <p class="setnote">Guarda de vez en cuando el progreso copiado en una nota: si un día borras la app, lo recuperas pegándolo.</p>
+        <p class="setnote">Guárdala en Archivos, mejor en iCloud Drive. Si un día borras la app o cambias de iPhone, la recuperas con un toque. Lleva por dónde vas, personajes y estadísticas; los audios no.</p>
       </div>
       <div class="setgroup"><h3>Libros guardados en la app</h3>
         <div class="setlist" id="setCopies"></div>
@@ -582,6 +596,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   </div>
 </div>
 <input type="file" id="coverInput" class="hidden" accept="image/*">
+<input type="file" id="restoreInput" class="hidden" accept=".txt,text/plain">
 
 <!-- Ventana genérica -->
 <div class="modal hidden" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
@@ -13115,6 +13130,8 @@ function hours(s) {
   const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
   return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
 }
+const rateTxt = (r) => String(+r || 1).replace(".", ",") + "×";
+const leftTxt = (secs, r) => { r = +r || 1; return hours(secs / r) + (r !== 1 ? " a " + rateTxt(r) : ""); };
 const dateTxt = (ms) => new Date(ms).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
 let toastTimer;
 function toast(msg) {
@@ -13642,6 +13659,7 @@ function renderLibrary() {
     ? (q ? `<p class="muted">Ningún libro coincide con «${esc($("libSearch").value.trim())}»${filter !== "all" ? ` en «${FILTERS[filter]}»` : ""}.</p>` : `<p class="muted">No hay libros en «${FILTERS[filter]}».</p>`)
     : `<p style="font-size:17px;font-weight:600">Tu biblioteca está vacía</p><p class="muted">Pulsa «Añadir libro» y elige un audiolibro (.m4b, .m4a o .mp3) de tus archivos.<br>Se leen sus capítulos, título y portada, y se recuerda por dónde vas.</p>`;
   const lastId = all.length && all[0].last ? all[0].id : null;
+  updateBackupNote();
   books.forEach((b) => {
     const card = document.createElement("div"); card.className = "card" + (b.fin ? " fin" : "") + (b.id === lastId && !b.fin ? " current" : ""); card.tabIndex = 0; card.setAttribute("role", "button");
     const cv = getCover(b.id);
@@ -13651,7 +13669,7 @@ function renderLibrary() {
     else if (b.pending) st = "Falta su archivo en este dispositivo";
     else if (b.fin) st = `Terminado el ${dateTxt(b.fin)}`;
     else if (!b.pos || b.pos <= 5) st = "Sin empezar";
-    else st = `${chapterName(b, b.pos) || fmt(b.pos, true)}${b.duration ? " · quedan " + hours(b.duration - b.pos) : ""}`;
+    else st = `${chapterName(b, b.pos) || fmt(b.pos, true)}${b.duration ? " · quedan " + leftTxt(b.duration - b.pos, b.rate) : ""}`;
     card.innerHTML = `${cv ? '<img class="cv" alt="">' : '<div class="ph"></div>'}
       ${b.fin ? '<span class="badge done">Terminado</span>' : b.id === lastId ? '<span class="badge">Leyendo</span>' : ""}
       <button class="more" aria-label="Opciones de este libro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="18.5" cy="12" r="1.9" fill="currentColor"/></svg></button>
@@ -14123,8 +14141,8 @@ function overlayView(el, top) {
   const cs = getComputedStyle(document.querySelector(".wrap"));
   const st = { position: "fixed", top: top + "px", left: "0", right: "0", height: (innerHeight - top) + "px", overflow: "hidden", zIndex: "16", background: "var(--bg)",
     paddingTop: cs.paddingTop, paddingLeft: cs.paddingLeft, paddingRight: cs.paddingRight, boxShadow: "0 0 30px rgba(0, 0, 0, .32)", willChange: "transform, opacity" };
-  Object.assign(el.style, st);
-  return () => { for (const k in st) el.style[k] = ""; };
+  Object.assign(el.style, st); el.classList.add("ovl");
+  return () => { for (const k in st) el.style[k] = ""; el.classList.remove("ovl"); };
 }
 function miniRect() { const m = $("mini"); if (!m || m.classList.contains("hidden")) return null; const r = m.getBoundingClientRect(); return r.height ? r : null; }
 // Velo oscuro sobre la biblioteca (más barato que oscurecer la biblioteca entera)
@@ -14277,8 +14295,9 @@ function update(force) {
   }
   const len = c.end - c.start, pos = t - c.start, D = cur.b.duration || audio.duration || 0;
   if (!dragging) $("seek").value = Math.round((pos / len) * 1000) || 0;
-  $("tCur").textContent = fmt(pos); $("tLeft").textContent = "-" + fmt(len - pos);
-  $("totalTxt").textContent = `${fmt(t, true)} / ${fmt(D, true)}`;
+  const rt = audio.playbackRate || 1;
+  $("tCur").textContent = fmt(pos); $("tLeft").textContent = "-" + fmt((len - pos) / rt);
+  $("totalTxt").textContent = D ? `${Math.floor((t / D) * 100)} % · quedan ${leftTxt(D - t, rt)}` : fmt(t, true);
   $("totalFill").style.width = (D ? (t / D) * 100 : 0) + "%";
   rows[i].querySelector(".prog > div").style.width = Math.min(100, (pos / len) * 100) + "%";
   const ps = audio.paused ? "p" : "s";
@@ -14302,13 +14321,27 @@ function setMediaSession() {
   try {
     navigator.mediaSession.metadata = new MediaMetadata({ title: c ? c.full : cur.b.title, artist: cur.b.author || "", album: cur.b.title, artwork: cv ? [{ src: cv, sizes: "360x360", type: "image/jpeg" }] : [] });
   } catch (e) {}
+  setPos();
+}
+// Le dice al iPhone cuánto dura el capítulo y por dónde vas: barra correcta en la pantalla de bloqueo
+function setPos() {
+  if (!cur || !("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
+  const c = chs[curIdx]; if (!c) return;
+  const len = Math.max(0.5, c.end - c.start), pos = Math.min(len, Math.max(0, (audio.currentTime || 0) - c.start));
+  try { navigator.mediaSession.setPositionState({ duration: len, playbackRate: audio.playbackRate || 1, position: pos }); } catch (e) {}
 }
 if ("mediaSession" in navigator) {
   const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
   set("play", () => { resumePlay().catch(() => {}); }); set("pause", () => audio.pause());
   set("previoustrack", () => $("prev").click()); set("nexttrack", () => $("next").click());
   set("seekbackward", () => $("back30").click()); set("seekforward", () => $("fwd30").click());
+  set("seekto", (d) => {
+    const c = chs[curIdx]; if (!c || !d || !isFinite(d.seekTime)) return;
+    pausedAt = null; audio.currentTime = c.start + Math.max(0, Math.min(d.seekTime, c.end - c.start - 0.5)); persist(true); setPos();
+  });
 }
+for (const ev of ["play", "pause", "seeked", "ratechange", "loadedmetadata"]) audio.addEventListener(ev, setPos);
+audio.addEventListener("ratechange", () => update(false));
 $("seek").addEventListener("input", () => { dragging = true; const c = chs[curIdx]; $("tCur").textContent = fmt(($("seek").value / 1000) * (c.end - c.start)); });
 $("seek").addEventListener("change", () => { const c = chs[curIdx]; audio.currentTime = c.start + ($("seek").value / 1000) * (c.end - c.start); dragging = false; persist(true); });
 $("play").onclick = () => (audio.paused ? resumePlay().catch(() => toast("Pulsa de nuevo para reproducir")) : audio.pause());
@@ -14332,7 +14365,6 @@ $("rate").onchange = () => { audio.playbackRate = +$("rate").value; if (cur) { c
 $("backBtn").onclick = () => { persist(true); showLibrary(); };
 
 let sleepAt = null, sleepEnd = null;
-const rateTxt = (r) => String(+r).replace(".", ",") + "×";
 function updatePills() {
   const sp = $("sleepPill"); if (!sp) return;
   const on = !!(sleepAt || sleepEnd !== null);
@@ -14398,6 +14430,7 @@ $("setAuto").onchange = () => { state.prefs.ap = $("setAuto").checked; save(); }
 $("setSkip").value = String(skipS());
 $("setSkip").onchange = () => { state.prefs.sk = +$("setSkip").value; save(); applySkip(); };
 async function renderSettings() {
+  $("setBackupWhen").textContent = state.prefs.bk ? `Última: ${dateTxt(state.prefs.bk)}` : "Aún no has guardado ninguna";
   const ids = [...stored.keys()].filter((id) => state.books[id]);
   const box = $("setCopies"); box.innerHTML = "";
   if (!ids.length) box.innerHTML = '<div class="setrow"><span class="muted">Ningún libro guardado dentro de la app</span></div>';
@@ -14469,7 +14502,30 @@ audio.addEventListener("play", () => {
 });
 audio.addEventListener("pause", () => { clearTimeout(watchdog); setPlaybackState("paused"); tickListen(); lastTick = null; if (!audio.ended && !recovering) pausedAt = Date.now(); update(false); persist(true); });
 audio.addEventListener("ended", () => { tickListen(); lastTick = null; persist(true); });
-audio.addEventListener("error", () => { if (cur) toast("Este navegador no puede reproducir este archivo."); });
+// Si el iPhone invalida el audio (memoria, mucho tiempo en segundo plano), se recarga y sigue donde iba
+let lastGood = 0, errTries = 0, wantPlay = false;
+audio.addEventListener("timeupdate", () => { if (audio.currentTime > 0 && audio.readyState >= 2) lastGood = audio.currentTime; });
+audio.addEventListener("playing", () => { errTries = 0; wantPlay = true; });
+audio.addEventListener("pause", () => { if (!recovering) wantPlay = false; });
+audio.addEventListener("error", () => {
+  if (!cur) return;
+  if (cur.file && errTries < 2) {
+    errTries++; recovering = true;
+    const t = lastGood || cur.b.pos || 0, resume = wantPlay, rate = cur.b.rate || 1;
+    if (objUrl) URL.revokeObjectURL(objUrl);
+    const typ = audioType(cur.file);
+    objUrl = URL.createObjectURL(cur.file.type === typ ? cur.file : new Blob([cur.file], { type: typ }));
+    audio.addEventListener("loadedmetadata", () => {
+      audio.currentTime = t; audio.playbackRate = rate;
+      (resume ? audio.play() : Promise.resolve()).catch(() => {}).finally(() => { recovering = false; });
+    }, { once: true });
+    setTimeout(() => { recovering = false; }, 15000);
+    audio.src = objUrl; audio.load(); return;
+  }
+  toast("Este navegador no puede reproducir este archivo.");
+});
+// Atasco a mitad de escucha (no solo al reanudar): el vigilante recarga si el tiempo deja de avanzar
+for (const ev of ["waiting", "stalled"]) audio.addEventListener(ev, () => { if (cur && !audio.paused && !recovering) armWatchdog(); });
 window.addEventListener("pagehide", () => { tickListen(); persist(true); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { tickListen(); persist(true); } });
 document.addEventListener("keydown", (e) => {
@@ -14687,8 +14743,64 @@ async function copyProgress() {
   catch (e) { $("syncModal").classList.remove("hidden"); $("pasteBox").classList.remove("hidden"); $("pasteArea").value = text; $("pasteArea").select(); toast("Cópialo a mano: ya está seleccionado."); }
 }
 $("copyBtn").onclick = copyProgress;
-$("setCopy").onclick = copyProgress;
-$("setPaste").onclick = () => { $("syncResult").classList.add("hidden"); $("scanBox").classList.add("hidden"); $("syncModal").classList.remove("hidden"); $("pasteBtn").click(); };
+
+/* Copia de seguridad en un archivo: el iPhone ofrece «Guardar en Archivos» (iCloud Drive) */
+const BK_DAYS = 7;
+function backupName() { const d = new Date(), z = (n) => String(n).padStart(2, "0"); return `EscoltaLlibres-progreso-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.txt`; }
+async function shareFile(file) {
+  if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: "Copia de EscoltaLlibres" }); return "ok"; }
+    catch (e) { if (e && e.name === "AbortError") return "cancel"; if (!(e && e.name === "NotAllowedError")) return "fail"; return "gesture"; }
+  }
+  return "fail";
+}
+function downloadFile(file) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function backupToFile() {
+  persist(true);
+  const file = new File(["ABL2:" + b64(await packPayload())], backupName(), { type: "text/plain" });
+  let r = await shareFile(file);
+  if (r === "gesture") {  // el iPhone pide un toque «fresco» para abrir el menú de compartir
+    const v = await sheet({ title: "Copia preparada", sub: "Elige «Guardar en Archivos» y después iCloud Drive", options: [{ label: "Guardar en Archivos", value: "go" }] });
+    if (v !== "go") return;
+    r = await shareFile(file);
+  }
+  if (r === "cancel") return;
+  if (r !== "ok") downloadFile(file);
+  state.prefs.bk = Date.now(); save(); renderAll();
+  toast("Copia guardada. Si la dejas en iCloud Drive, la tendrás aunque cambies de iPhone.");
+}
+async function parseProgress(text) {
+  text = (text || "").trim();
+  const o = text.startsWith("ABL2:") ? await unpackPayload(unb64(text.slice(5))) : text.startsWith("ABL1:") ? JSON.parse(text.slice(5)) : null;
+  if (!o || (o.v !== 1 && o.v !== 2)) throw new Error("bad");
+  return o;
+}
+$("setBackup").onclick = backupToFile;
+$("bkGo").onclick = backupToFile;
+$("bkX").onclick = () => { state.prefs.bkz = Date.now() + 3 * 864e5; save(); $("bkNote").classList.add("hidden"); };
+$("setRestore").onclick = () => { const i = $("restoreInput"); i.value = ""; i.click(); };
+$("restoreInput").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const r = merge(await parseProgress(await f.text()));
+    const parts = [];
+    if (r.added) parts.push(`${r.added} libro${r.added > 1 ? "s" : ""} nuevo${r.added > 1 ? "s" : ""}`);
+    if (r.updated) parts.push(`${r.updated} posición${r.updated > 1 ? "es" : ""} actualizada${r.updated > 1 ? "s" : ""}`);
+    if (r.extra) parts.push(`${r.extra} personaje${r.extra > 1 ? "s" : ""} o marcador${r.extra > 1 ? "es" : ""}`);
+    renderAll();
+    toast(parts.length ? "Copia recuperada: " + parts.join(", ") + "." : "Ya tenías todo al día.");
+  } catch (err) { toast("Ese archivo no es una copia de EscoltaLlibres."); }
+};
+function updateBackupNote() {
+  const bk = state.prefs.bk || 0, all = Object.values(state.books);
+  const lastAct = Math.max(0, ...all.map((b) => b.last || 0));
+  const show = lastAct > bk && Date.now() - bk > BK_DAYS * 864e5 && Date.now() > (state.prefs.bkz || 0) && all.some((b) => (b.pos || 0) > 60 || b.fin);
+  $("bkNote").classList.toggle("hidden", !show);
+  if (show) $("bkNoteTxt").textContent = bk ? `La última es del ${dateTxt(bk)}. Un toque y la guardas en iCloud Drive.` : "Si el iPhone borra los datos de la app, con ella recuperas por dónde vas.";
+}
 $("pasteBtn").onclick = async () => {
   $("pasteBox").classList.remove("hidden"); $("pasteArea").value = "";
   try { const t = await navigator.clipboard.readText(); if (t && /^ABL[12]:/.test(t.trim())) { $("pasteArea").value = t.trim(); importText(t); return; } } catch (e) {}
