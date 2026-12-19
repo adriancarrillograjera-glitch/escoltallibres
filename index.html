@@ -161,7 +161,6 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .controls .play { background: var(--accent); color: var(--accent-ink); width: 74px; height: 74px; box-shadow: 0 8px 22px rgba(0, 0, 0, .25); }
   .controls .play:active { background: var(--accent); }
   .controls .play svg { width: 34px; height: 34px; }
-  .controls .play[data-s="p"] svg { margin-left: 3px; }
   .pills { display: flex; gap: 8px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
   .pill { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px 0 12px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); color: var(--text); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .pill svg { width: 18px; height: 18px; color: var(--muted); }
@@ -659,7 +658,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
 <div class="mini glass hidden" id="mini" role="button" tabindex="0" aria-label="Abrir el reproductor">
   <img id="miniCover" alt="">
   <div class="mt"><div class="m1" id="miniT1"></div><div class="m2" id="miniT2"></div></div>
-  <button id="miniPlay" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.5 4.8v14.4c0 .8.9 1.3 1.6.9l11.3-7.2c.6-.4.6-1.4 0-1.8L9.1 3.9c-.7-.4-1.6.1-1.6.9z"/></svg></button>
+  <button id="miniPlay" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 4.8v14.4c0 .8.9 1.3 1.6.9l11.3-7.2c.6-.4.6-1.4 0-1.8L8.2 3.9c-.7-.4-1.6.1-1.6.9z"/></svg></button>
   <div class="mprog"><div id="miniProg"></div></div>
 </div>
 
