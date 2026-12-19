@@ -14083,7 +14083,7 @@ function update(force) {
     curIdx = i; rows[i].classList.add("active"); markHere(i);
     $("pChap").textContent = c.full;
     $("pSub").textContent = chs.length > 1 ? `Empieza en ${fmt(c.start, true)} · ${Math.round((c.end - c.start) / 60)} min` : "";
-    if (force && pTab === "ch") { openGroupOf(i); rows[i].scrollIntoView({ block: "nearest" }); }
+    if (force && pTab === "ch") openGroupOf(i);  // sin desplazar la pantalla: el libro se abre arriba, en la portada
     setMediaSession();
   }
   const len = c.end - c.start, pos = t - c.start, D = cur.b.duration || audio.duration || 0;
