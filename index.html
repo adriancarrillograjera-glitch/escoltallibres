@@ -361,7 +361,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
     .now .book { margin-top: 18px; }
     .now h2 { font-size: 22px; }
     /* El reproductor ocupa toda la pantalla: el índice queda justo debajo y se llega a él haciendo scroll */
-    .now { min-height: calc(100svh - var(--sat) - 98px); padding-bottom: calc(var(--sab) + 8px); box-sizing: border-box;
+    .now { min-height: calc(var(--appH, 100svh) - var(--sat) - 98px); padding-bottom: calc(var(--sab) + 8px); box-sizing: border-box;
       display: flex; flex-direction: column; justify-content: center; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
     input, select, textarea { font-size: 16px !important; }
@@ -14361,6 +14361,13 @@ for (const ev of ["play", "pause", "seeked", "ratechange", "loadedmetadata"]) au
 audio.addEventListener("ratechange", () => update(false));
 /* La barra grande es del capítulo o del libro entero (se cambia tocando «Capítulo / Libro» o el porcentaje) */
 const SEEK_MAX = 10000;
+/* Alto real de la pantalla (en la app instalada del iPhone, 100svh descuenta la barra de estado y el índice asomaba) */
+function setAppH() {
+  let h = Math.max(innerHeight, document.documentElement.clientHeight);
+  if (navigator.standalone) h = Math.max(h, matchMedia("(orientation: portrait)").matches ? screen.height : screen.width);  /* app instalada en iPhone: pantalla completa */
+  document.documentElement.style.setProperty("--appH", h + "px");
+}
+setAppH(); addEventListener("resize", setAppH); addEventListener("orientationchange", () => setTimeout(setAppH, 300));
 const bookMode = () => !!state.prefs.bb && !!(cur && (cur.b.duration || audio.duration));
 function seekRange() {
   if (bookMode()) return [0, cur.b.duration || audio.duration];
