@@ -14105,8 +14105,8 @@ function renderChapters() {
       const c0 = caps.length && caps[0].cap, c1 = caps.length && caps[caps.length - 1].cap;
       const range = caps.length ? (c0 === c1 ? `Capítulo ${c0}` : `Capítulos ${c0}–${c1}`) : `${g.items.length} pistas`;
       const isHere = t >= first.start - 0.05 && t < lastC.end;
-      if (isHere) li.classList.add("open");
-      li.innerHTML = `<button class="ghead" aria-expanded="${isHere}"><span><span class="gt"></span><span class="gs"></span></span><span class="gm"></span><span class="chev" aria-hidden="true">›</span></button><ol></ol>`;
+      if (isHere) li.classList.add("here");  /* todo cerrado: la parte actual solo se colorea */
+      li.innerHTML = `<button class="ghead" aria-expanded="false"><span><span class="gt"></span><span class="gs"></span></span><span class="gm"></span><span class="chev" aria-hidden="true">›</span></button><ol></ol>`;
       li.querySelector(".gt").textContent = g.title;
       li.querySelector(".gs").textContent = [g.sub, range].filter(Boolean).join(" · ");
       li.querySelector(".gm").textContent = durTxt(lastC.end - first.start);
@@ -14297,7 +14297,6 @@ function update(force) {
     curIdx = i; rows[i].classList.add("active"); markHere(i);
     $("pChap").textContent = c.full;
     $("pSub").textContent = chs.length > 1 ? `Empieza en ${fmt(c.start, true)} · ${Math.round((c.end - c.start) / 60)} min` : "";
-    if (force && pTab === "ch") openGroupOf(i);  // sin desplazar la pantalla: el libro se abre arriba, en la portada
     setMediaSession();
   }
   const len = c.end - c.start, pos = t - c.start, D = cur.b.duration || audio.duration || 0;
