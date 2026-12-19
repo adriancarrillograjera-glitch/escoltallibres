@@ -365,9 +365,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   body button.setrow:active, body .asheet .grp1 button:not(:disabled):active, body .ghead:active, body .shC:active { scale: 1; background-color: var(--sel-bg); }
   body ol.chs li:not(.grp):active { background-color: var(--sel-bg); }
   .controls .play svg, #miniPlay svg { animation: iconPop .26s cubic-bezier(.34, 1.56, .64, 1); }
-  #paneBooks:not(.hidden), #paneStats:not(.hidden), #paneSet:not(.hidden), #paneMarks:not(.hidden) { animation: paneIn .26s cubic-bezier(.2, .8, .2, 1); }
-  #playView:not(.hidden) { animation: viewUp .34s cubic-bezier(.2, .8, .2, 1); }
-  #libView:not(.hidden) { animation: fadeIn .22s ease-out; }
+  .wrap { overflow-x: clip; }
   .mini:not(.hidden) { animation: miniIn .34s cubic-bezier(.34, 1.4, .64, 1); }
   li.grp.open ol { animation: paneIn .22s ease-out; }
   .sheetbg:not(.hidden) { animation: fadeIn .2s ease-out; }
@@ -13564,8 +13562,36 @@ function moveTabPill(animate) {
   requestAnimationFrame(() => moveTabPill(false));
 })();
 document.addEventListener("touchstart", () => {}, { passive: true }); // activa :active en iPhone
+/* Al cambiar de pestaña, el contenido se desliza hacia el mismo lado que la burbuja */
+const TAB_ORDER = ["books", "marks", "stats", "set"], PANE = { books: "paneBooks", marks: "paneMarks", stats: "paneStats", set: "paneSet" };
+const EASE_SLIDE = "cubic-bezier(.25, .8, .25, 1)";
+let tabAnimDone = null;
+function slideTabs(prev, t, outRect) {
+  if (tabAnimDone) tabAnimDone();
+  if (!outRect || prev === t || reduceMotion() || !document.body.animate) return;
+  const dir = TAB_ORDER.indexOf(t) > TAB_ORDER.indexOf(prev) ? 1 : -1;
+  const out = $(PANE[prev]), inn = $(PANE[t]);
+  out.classList.remove("hidden");
+  Object.assign(out.style, { position: "fixed", top: outRect.top + "px", left: outRect.left + "px", width: outRect.width + "px", margin: "0", zIndex: "1", pointerEvents: "none" });
+  Object.assign(inn.style, { position: "relative", zIndex: "2" });
+  const a1 = out.animate([{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 32}%)`, opacity: 0 }], { duration: 300, easing: EASE_SLIDE, fill: "forwards" });
+  const a2 = inn.animate([{ transform: `translateX(${dir * 32}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 440, easing: EASE_SLIDE });
+  const a3 = $("libTitle").animate([{ transform: `translateX(${dir * 16}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 360, easing: EASE_SLIDE });
+  const done = () => {
+    tabAnimDone = null; a1.cancel(); a2.cancel(); a3.cancel();
+    for (const k of ["position", "top", "left", "width", "margin", "zIndex", "pointerEvents"]) out.style[k] = "";
+    inn.style.position = ""; inn.style.zIndex = "";
+    if (libTab !== prev) out.classList.add("hidden");
+  };
+  tabAnimDone = done;
+  a2.onfinish = () => { if (tabAnimDone === done) done(); };
+}
 function setLibTab(t) {
+  if (tabAnimDone) tabAnimDone();  // cierra la animación anterior antes de medir nada
+  const prev = libTab;
   if (t !== libTab) window.scrollTo(0, 0);
+  const outPane = prev !== t && PANE[prev] ? $(PANE[prev]) : null;
+  const outRect = outPane && !outPane.classList.contains("hidden") && !$("libView").classList.contains("hidden") ? outPane.getBoundingClientRect() : null;
   libTab = t;
   $("libTitle").textContent = { books: APP_NAME, marks: "Marcadores", stats: "Estadísticas", set: "Ajustes" }[t];
   paintTitle(t);
@@ -13576,6 +13602,7 @@ function setLibTab(t) {
   $("paneMarks").classList.toggle("hidden", t !== "marks");
   $("paneStats").classList.toggle("hidden", t !== "stats");
   renderAll();
+  slideTabs(prev, t, outRect);
 }
 $("tabBooks").onclick = () => setLibTab("books");
 $("tabMarks").onclick = () => setLibTab("marks");
@@ -14083,8 +14110,61 @@ function setPTab(t) {
 }
 $("ptabCh").onclick = () => setPTab("ch");
 $("ptabMk").onclick = () => setPTab("mk");
-function showPlayer() { $("libView").classList.add("hidden"); $("playView").classList.remove("hidden"); document.body.classList.add("in-player"); window.scrollTo(0, 0); }
-function showLibrary() { $("playView").classList.add("hidden"); $("libView").classList.remove("hidden"); document.body.classList.remove("in-player"); renderAll(); updateMini(true); window.scrollTo(0, 0); }
+/* Entrar y salir del reproductor: se desliza desde la derecha (o sube desde el reproductor pequeño),
+   como la navegación del iPhone; la biblioteca se aparta un poco y se oscurece */
+const EASE_NAV = "cubic-bezier(.32, .72, 0, 1)", NAV_MS = 430;
+let viewAnimDone = null, libScroll = 0, playerMode = "push";
+function finishViewAnim() { if (viewAnimDone) viewAnimDone(); }
+const libLayers = () => [$("libView"), document.querySelector(".tabbar"), $("mini")].filter(Boolean);
+function overlayView(el, top) {
+  const cs = getComputedStyle(document.querySelector(".wrap"));
+  const st = { position: "fixed", top: top + "px", left: "0", right: "0", zIndex: "16", background: "var(--bg)", paddingTop: cs.paddingTop,
+    paddingLeft: cs.paddingLeft, paddingRight: cs.paddingRight, minHeight: "100vh", boxShadow: "0 0 44px rgba(0, 0, 0, .38)", willChange: "transform" };
+  Object.assign(el.style, st);
+  return () => { for (const k in st) el.style[k] = ""; };
+}
+// Rectángulo de recorte que coincide con la barrita del reproductor, relativo a la vista superpuesta
+function miniRect() { const m = $("mini"); if (!m || m.classList.contains("hidden")) return null; const r = m.getBoundingClientRect(); return r.height ? r : null; }
+function clipTo(el, r) { const o = el.getBoundingClientRect(); return `inset(${r.top - o.top}px ${o.right - r.right}px ${o.bottom - r.bottom}px ${r.left - o.left}px round 30px)`; }
+const CLIP_FULL = "inset(0px 0px 0px 0px round 0px)";
+function showPlayer(mode = "push") {
+  finishViewAnim();
+  const mr = mode === "up" ? miniRect() : null; if (mode === "up" && !mr) mode = "push";
+  const lib = $("libView"), pl = $("playView");
+  const fromLib = !lib.classList.contains("hidden");
+  if (fromLib) libScroll = window.scrollY;
+  const end = () => { lib.classList.add("hidden"); document.body.classList.add("in-player"); window.scrollTo(0, 0); };
+  pl.classList.remove("hidden");
+  if (!fromLib || reduceMotion() || !pl.animate) { end(); return; }
+  playerMode = mode;
+  const clear = overlayView(pl, 0);
+  const a = mode === "up"
+    ? pl.animate([{ clipPath: clipTo(pl, mr), opacity: .4 }, { opacity: 1, offset: .35 }, { clipPath: CLIP_FULL, opacity: 1 }], { duration: NAV_MS + 40, easing: EASE_NAV })
+    : pl.animate([{ transform: "translateX(100%)" }, { transform: "none" }], { duration: NAV_MS, easing: EASE_NAV });
+  const back = mode === "up" ? [{ opacity: 1 }, { opacity: .5 }] : [{ transform: "none", opacity: 1 }, { transform: "translateX(-28%)", opacity: .5 }];
+  const others = libLayers().map((e) => e.animate(mode === "up" && e.id === "mini" ? [{ opacity: 1 }, { opacity: 0 }] : back, { duration: mode === "up" && e.id === "mini" ? 160 : NAV_MS, easing: EASE_NAV, fill: "forwards" }));
+  const done = () => { viewAnimDone = null; a.cancel(); others.forEach((o) => o.cancel()); clear(); end(); };
+  viewAnimDone = done;
+  a.onfinish = () => { if (viewAnimDone === done) done(); };
+}
+function showLibrary() {
+  finishViewAnim();
+  const lib = $("libView"), pl = $("playView");
+  const animate = !pl.classList.contains("hidden") && !reduceMotion() && pl.animate;
+  const clear = animate ? overlayView(pl, -window.scrollY) : null;
+  lib.classList.remove("hidden"); document.body.classList.remove("in-player"); renderAll(); updateMini(true);
+  window.scrollTo(0, libScroll);
+  if (!animate) { pl.classList.add("hidden"); return; }
+  const mr = playerMode === "up" ? miniRect() : null, up = !!mr;
+  const a = up
+    ? pl.animate([{ clipPath: CLIP_FULL, opacity: 1 }, { opacity: 1, offset: .65 }, { clipPath: clipTo(pl, mr), opacity: 0 }], { duration: NAV_MS, easing: EASE_NAV, fill: "forwards" })
+    : pl.animate([{ transform: "none" }, { transform: "translateX(100%)" }], { duration: NAV_MS, easing: EASE_NAV, fill: "forwards" });
+  const front = up ? [{ opacity: .5 }, { opacity: 1 }] : [{ transform: "translateX(-28%)", opacity: .5 }, { transform: "none", opacity: 1 }];
+  const others = libLayers().map((e) => e.animate(up && e.id === "mini" ? [{ opacity: 0 }, { opacity: 0, offset: .55 }, { opacity: 1 }] : front, { duration: NAV_MS, easing: EASE_NAV }));
+  const done = () => { viewAnimDone = null; a.cancel(); others.forEach((o) => o.cancel()); clear(); pl.classList.add("hidden"); };
+  viewAnimDone = done;
+  a.onfinish = () => { if (viewAnimDone === done) done(); };
+}
 const ICON_PLAY = $("miniPlay").innerHTML, ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4.2" height="16" rx="1.2" fill="currentColor"/><rect x="13.8" y="4" width="4.2" height="16" rx="1.2" fill="currentColor"/></svg>';
 let miniState = "";
 function updateMini(force) {
@@ -14103,8 +14183,8 @@ function updateMini(force) {
   const D = cur.b.duration || audio.duration || 0;
   $("miniProg").style.width = (D ? Math.min(100, (audio.currentTime / D) * 100) : 0) + "%";
 }
-$("mini").onclick = (e) => { if (e.target.closest("#miniPlay")) return; showPlayer(); };
-$("mini").onkeydown = (e) => { if (e.key === "Enter" && e.target.id === "mini") showPlayer(); };
+$("mini").onclick = (e) => { if (e.target.closest("#miniPlay")) return; showPlayer("up"); };
+$("mini").onkeydown = (e) => { if (e.key === "Enter" && e.target.id === "mini") showPlayer("up"); };
 $("miniPlay").onclick = (e) => { e.stopPropagation(); audio.paused ? resumePlay().catch(() => {}) : audio.pause(); };
 function startPlayer(b, file, seekTo) {
   persist(true);
