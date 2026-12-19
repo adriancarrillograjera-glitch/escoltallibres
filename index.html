@@ -68,7 +68,8 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .card .cv { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: var(--panel2); }
   .card .ph { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 14px; text-align: center; background: linear-gradient(160deg, var(--ph1), var(--ph2)); color: var(--muted); font-weight: 600; }
   .card.fin .cv, .card.fin .ph { opacity: .55; }
-  .card .body { padding: 10px 12px 12px; }
+  .card .body { padding: 10px 12px 12px; flex: 1; display: flex; flex-direction: column; }
+  .card .st.saved { margin-top: auto; padding-top: 8px; }
   .card .t { font-weight: 650; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .card .a { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .card .bar { height: 4px; background: var(--panel2); border-radius: 2px; margin-top: 9px; overflow: hidden; }
@@ -13490,7 +13491,7 @@ function renderLibrary() {
       ${b.fin ? '<span class="badge done">Terminado</span>' : b.id === lastId ? '<span class="badge">Último</span>' : ""}
       <button class="more" aria-label="Opciones de este libro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="18.5" cy="12" r="1.9" fill="currentColor"/></svg></button>
       <div class="body"><div class="t"></div><div class="a"></div>
-      <div class="bar"><div style="width:${(frac * 100).toFixed(1)}%"></div></div><div class="st"></div>${hasCopy(b.id) ? '<div class="st"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Guardado en la app</div>' : ""}</div>`;
+      <div class="bar"><div style="width:${(frac * 100).toFixed(1)}%"></div></div><div class="st"></div>${hasCopy(b.id) ? '<div class="st saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Guardado en la app</div>' : ""}</div>`;
     if (cv) card.querySelector(".cv").src = cv; else card.querySelector(".ph").textContent = b.title;
     card.querySelector(".t").textContent = b.title; card.querySelector(".a").textContent = b.author || "";
     card.querySelector(".st").textContent = st;
