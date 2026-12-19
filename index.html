@@ -125,6 +125,17 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .times { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
   #tLeft { cursor: pointer; padding: 6px 0 6px 18px; margin: -6px 0; -webkit-tap-highlight-color: transparent; transition: opacity .15s; }
   #tLeft:active { opacity: .5; }
+  .times { align-items: center; }
+  .times > span { flex: 1 1 0; text-align: left; } .times > #tLeft { text-align: right; }
+  .barmode { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; margin: -4px 0; border-radius: 999px;
+    background: var(--panel2); border: 1px solid var(--line); color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: .2px; }
+  .barmode svg { width: 13px; height: 13px; transition: transform .35s cubic-bezier(.32,.72,0,1); }
+  .barmode.book { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .barmode.book svg { transform: rotate(180deg); }
+  #seek.swap { animation: barSwap .32s ease; }
+  @keyframes barSwap { 0% { opacity: .25; transform: scaleX(.97); } 100% { opacity: 1; transform: none; } }
+  .pctbtn { padding: 0 14px; font-variant-numeric: tabular-nums; }
+  .pctbtn:empty { visibility: hidden; }
   .controls { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 12px; }
   .controls button { background: none; border: none; color: var(--text); width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; padding: 0; position: relative; }
   .controls button:active { background: var(--sel-bg); }
@@ -349,7 +360,9 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
     .now .cover { width: min(78vw, 340px); margin: 0 auto; border-radius: 18px; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
     .now .book { margin-top: 18px; }
     .now h2 { font-size: 22px; }
-    .total { text-align: left; }
+    /* El reproductor ocupa toda la pantalla: el índice queda justo debajo y se llega a él haciendo scroll */
+    .now { min-height: calc(100svh - var(--sat) - 98px); padding-bottom: calc(var(--sab) + 8px); box-sizing: border-box;
+      display: flex; flex-direction: column; justify-content: center; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
     input, select, textarea { font-size: 16px !important; }
   }
@@ -499,7 +512,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
 
   <!-- REPRODUCTOR -->
   <section id="playView" class="hidden">
-    <div class="phead"><button class="capbtn glass" id="backBtn" aria-label="Volver a la biblioteca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5l-7 7 7 7"/></svg>Biblioteca</button></div>
+    <div class="phead"><button class="capbtn glass" id="backBtn" aria-label="Volver a la biblioteca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5l-7 7 7 7"/></svg>Biblioteca</button><button class="capbtn glass pctbtn" id="pctBtn" aria-label="Porcentaje del libro escuchado. Toca para ver la barra del libro entero"></button></div>
     <div class="player">
       <div class="now">
         <img class="cover" id="pCover" alt="">
@@ -507,8 +520,8 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
         <h2 id="pChap">—</h2>
         <div class="sub hidden" id="pSub"></div>
         <div class="seekbar">
-          <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posición en el capítulo">
-          <div class="times"><span id="tCur">0:00</span><span id="tLeft" role="button" tabindex="0" title="Toca para ver la duración del capítulo">-0:00</span></div>
+          <input type="range" id="seek" min="0" max="10000" value="0" aria-label="Posición en el capítulo">
+          <div class="times"><span id="tCur">0:00</span><button type="button" id="barMode" class="barmode" aria-label="Cambiar la barra entre capítulo y libro entero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3.5-3.5M17 17H6l3.5 3.5"/></svg><span>Capítulo</span></button><span id="tLeft" role="button" tabindex="0" title="Toca para ver la duración">-0:00</span></div>
         </div>
         <div class="controls">
           <button id="prev" title="Capítulo anterior" aria-label="Capítulo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="2.6" height="14" rx="1.1" fill="currentColor"/><path fill="currentColor" d="M19.6 5.9v12.2c0 .8-.9 1.3-1.6.8l-9.3-6.1a1 1 0 0 1 0-1.6L18 5.1c.7-.5 1.6 0 1.6.8z"/></svg></button>
@@ -538,9 +551,6 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
               <option value="45">45 min</option><option value="60">60 min</option><option value="end">Fin del capítulo</option>
             </select>
           </label>
-        </div>
-        <div class="total">Libro completo: <span id="totalTxt"></span>
-          <div class="track"><div class="fill" id="totalFill"></div></div>
         </div>
       </div>
       <div>
@@ -14301,12 +14311,11 @@ function update(force) {
     $("pSub").textContent = chs.length > 1 ? `Empieza en ${fmt(c.start, true)} · ${Math.round((c.end - c.start) / 60)} min` : "";
     setMediaSession();
   }
-  const len = c.end - c.start, pos = t - c.start, D = cur.b.duration || audio.duration || 0;
-  if (!dragging) $("seek").value = Math.round((pos / len) * 1000) || 0;
+  const D = cur.b.duration || audio.duration || 0, [a, z] = seekRange(), len = z - a, pos = t - a, book = bookMode();
+  if (!dragging) $("seek").value = Math.round((pos / len) * SEEK_MAX) || 0;
   const rt = audio.playbackRate || 1;
-  $("tCur").textContent = fmt(pos); $("tLeft").textContent = state.prefs.tt ? fmt(len / rt) : "-" + fmt((len - pos) / rt);
-  $("totalTxt").textContent = D ? `${Math.floor((t / D) * 100)} % · quedan ${leftTxt(D - t, rt)}` : fmt(t, true);
-  $("totalFill").style.width = (D ? (t / D) * 100 : 0) + "%";
+  $("tCur").textContent = fmt(pos, book); $("tLeft").textContent = state.prefs.tt ? fmt(len / rt, book) : "-" + fmt((len - pos) / rt, book);
+  $("pctBtn").textContent = D ? `${Math.floor((t / D) * 100)}\u00a0%` : "";
   rows[i].querySelector(".prog > div").style.width = Math.min(100, (pos / len) * 100) + "%";
   const ps = audio.paused ? "p" : "s";
   if ($("play").dataset.s !== ps || !$("play").firstChild) { $("play").dataset.s = ps; $("play").innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE; }
@@ -14350,8 +14359,28 @@ if ("mediaSession" in navigator) {
 }
 for (const ev of ["play", "pause", "seeked", "ratechange", "loadedmetadata"]) audio.addEventListener(ev, setPos);
 audio.addEventListener("ratechange", () => update(false));
-$("seek").addEventListener("input", () => { dragging = true; const c = chs[curIdx]; $("tCur").textContent = fmt(($("seek").value / 1000) * (c.end - c.start)); });
-$("seek").addEventListener("change", () => { const c = chs[curIdx]; audio.currentTime = c.start + ($("seek").value / 1000) * (c.end - c.start); dragging = false; persist(true); });
+/* La barra grande es del capítulo o del libro entero (se cambia tocando «Capítulo / Libro» o el porcentaje) */
+const SEEK_MAX = 10000;
+const bookMode = () => !!state.prefs.bb && !!(cur && (cur.b.duration || audio.duration));
+function seekRange() {
+  if (bookMode()) return [0, cur.b.duration || audio.duration];
+  const c = chs[curIdx] || chs[0]; return [c.start, c.end];
+}
+function paintBarMode() {
+  const book = bookMode(), m = $("barMode");
+  m.classList.toggle("book", book); m.querySelector("span").textContent = book ? "Libro" : "Capítulo";
+  m.setAttribute("aria-pressed", String(book));
+  $("seek").setAttribute("aria-label", book ? "Posición en el libro entero" : "Posición en el capítulo");
+}
+function toggleBarMode() {
+  state.prefs.bb = !state.prefs.bb; save(); paintBarMode();
+  const s = $("seek"); s.classList.remove("swap"); void s.offsetWidth; if (!reduceMotion()) s.classList.add("swap");
+  update(false);
+}
+$("barMode").onclick = toggleBarMode; $("pctBtn").onclick = toggleBarMode;
+paintBarMode();
+$("seek").addEventListener("input", () => { dragging = true; const [a, z] = seekRange(); $("tCur").textContent = fmt(($("seek").value / SEEK_MAX) * (z - a), bookMode()); });
+$("seek").addEventListener("change", () => { const [a, z] = seekRange(); audio.currentTime = a + ($("seek").value / SEEK_MAX) * (z - a); dragging = false; persist(true); });
 $("play").onclick = () => (audio.paused ? resumePlay().catch(() => toast("Pulsa de nuevo para reproducir")) : audio.pause());
 const skipS = () => +state.prefs.sk || 30;
 $("back30").onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - skipS()); persist(true); };
