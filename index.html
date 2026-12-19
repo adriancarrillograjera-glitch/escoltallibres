@@ -12,17 +12,35 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="EscoltaLlibres">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) || {}).th || "auto";
+  document.documentElement.dataset.theme = t === "auto" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : t; } catch (e) {}
+</script>
 <style>
   :root {
     --bg: #12141a; --panel: #1b1e27; --panel2: #232734; --line: #2e3344;
-    --text: #e9e6df; --muted: #9a9fb0; --accent: #e0b04f; --accent-ink: #1a1405; --ok: #8cc79a; --danger: #e48a7a;
+    --text: #e9e6df; --muted: #9a9fb0; --accent: #e0b04f; --accent-ink: #1a1405; --ok: #8cc79a; --ok-ink: #10200f; --danger: #e48a7a;
+    --bg-rgb: 18, 20, 26; --ph1: #2a2f3f; --ph2: #1b1e27; --active-bg: #2b2717;
+    --ok-bg: #1d2a20; --ok-line: #36503b; --err-bg: #2a1d1d; --err-line: #5a3434; --err-text: #e8a0a0;
+    --glass: rgba(42, 46, 60, .52); --glass-line: rgba(255, 255, 255, .14); --glass-hi: rgba(255, 255, 255, .22); --glass-sh: rgba(0, 0, 0, .38);
+    --toast-bg: rgba(44, 48, 62, .92); --sel-bg: rgba(255, 255, 255, .13); --track: rgba(255, 255, 255, .12); --seg-on: #3a3f50;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #f2f2f7; --panel: #ffffff; --panel2: #e8e8ee; --line: #d5d5dd;
+    --text: #1c1c1e; --muted: #6a6a75; --accent: #9a6700; --accent-ink: #ffffff; --ok: #2e7d45; --ok-ink: #ffffff; --danger: #c0392b;
+    --bg-rgb: 242, 242, 247; --ph1: #e9e3d6; --ph2: #d9d4ca; --active-bg: #fbf0d6;
+    --ok-bg: #e6f4ea; --ok-line: #a8d5b5; --err-bg: #fdecea; --err-line: #f0b4ac; --err-text: #a5281b;
+    --glass: rgba(255, 255, 255, .62); --glass-line: rgba(0, 0, 0, .08); --glass-hi: rgba(255, 255, 255, .9); --glass-sh: rgba(0, 0, 0, .14);
+    --toast-bg: rgba(255, 255, 255, .94); --sel-bg: rgba(0, 0, 0, .07); --track: rgba(0, 0, 0, .1); --seg-on: #ffffff;
+    color-scheme: light;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
   button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
   button:hover { border-color: var(--muted); }
   button.primary { background: var(--accent); color: var(--accent-ink); border: none; font-weight: 600; }
-  button.danger { color: var(--danger); border-color: #5a3434; }
+  button.danger { color: var(--danger); border-color: var(--err-line); }
   button.icon { background: none; border: none; color: var(--muted); padding: 4px 8px; }
   button.icon:hover { color: var(--text); }
   button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .card:focus-visible, li:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -48,7 +66,7 @@
   .card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; }
   .card:hover { border-color: var(--muted); }
   .card .cv { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: var(--panel2); }
-  .card .ph { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 14px; text-align: center; background: linear-gradient(160deg, #2a2f3f, #1b1e27); color: var(--muted); font-weight: 600; }
+  .card .ph { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 14px; text-align: center; background: linear-gradient(160deg, var(--ph1), var(--ph2)); color: var(--muted); font-weight: 600; }
   .card.fin .cv, .card.fin .ph { opacity: .55; }
   .card .body { padding: 10px 12px 12px; }
   .card .t { font-weight: 650; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -57,8 +75,8 @@
   .card .bar > div { height: 100%; background: var(--accent); }
   .card .st { font-size: 12px; color: var(--muted); margin-top: 6px; }
   .card .badge { position: absolute; top: 8px; left: 8px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 6px; }
-  .card .badge.done { background: var(--ok); color: #10200f; }
-  .card .more { position: absolute; top: 6px; right: 6px; background: rgba(18, 20, 26, .78); border: none; border-radius: 8px; padding: 2px 9px; font-size: 17px; line-height: 1.3; }
+  .card .badge.done { background: var(--ok); color: var(--ok-ink); }
+  .card .more { position: absolute; top: 6px; right: 6px; background: rgba(var(--bg-rgb), .78); border: none; border-radius: 8px; padding: 2px 9px; font-size: 17px; line-height: 1.3; }
   .empty { border: 1px dashed var(--line); border-radius: 14px; padding: 32px 20px; text-align: center; }
   .empty p { margin: 6px 0; }
   .foot { margin-top: 22px; font-size: 12px; color: var(--muted); }
@@ -116,11 +134,24 @@
   ol.chs li { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--panel); cursor: pointer; }
   ol.chs li:first-child { border-top: none; }
   ol.chs li:hover { background: var(--panel2); }
-  ol.chs li.active { background: #2b2717; }
+  ol.chs li.active { background: var(--active-bg); }
   ol.chs li.active .num { color: var(--accent); }
   ol.chs li.parte, ol.chs li.otro { background: var(--bg); }
   ol.chs li.parte .name { font-weight: 650; color: var(--accent); }
   ol.chs li.int .name { font-style: italic; }
+  /* Partes desplegables */
+  ol.chs li.grp { display: block; padding: 0; background: none; cursor: default; }
+  ol.chs li.grp:hover { background: none; }
+  .ghead { width: 100%; display: grid; grid-template-columns: 1fr auto 18px; gap: 10px; align-items: center; text-align: left; background: var(--bg); border: none; border-radius: 0; padding: 13px 14px; color: var(--text); }
+  .ghead .gt { font-weight: 650; }
+  .ghead .gs { display: block; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 1px; }
+  .ghead .gm { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ghead .chev { color: var(--muted); transition: transform .2s; font-size: 18px; line-height: 1; }
+  li.grp.open .ghead .chev { transform: rotate(90deg); }
+  li.grp.here .ghead .gt { color: var(--accent); }
+  li.grp.here .ghead .gt::after { content: " · aquí vas"; font-weight: 500; font-size: 12px; }
+  li.grp ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  li.grp:not(.open) ol { display: none; }
   .num { font-weight: 650; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
@@ -143,17 +174,91 @@
   .qrbox { background: #fff; border-radius: 12px; padding: 10px; margin: 12px auto 4px; width: min(360px, 100%); cursor: pointer; }
   .qrbox canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; }
   .scan video { width: 100%; border-radius: 12px; background: #000; display: block; margin-top: 10px; }
-  .result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #1d2a20; border: 1px solid #36503b; color: var(--ok); }
-  .result.err { background: #2a1d1d; border-color: #5a3434; color: #e8a0a0; }
+  .result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--ok); }
+  .result.err { background: var(--err-bg); border-color: var(--err-line); color: var(--err-text); }
   #pasteArea { width: 100%; min-height: 90px; margin-top: 8px; font-size: 12px; }
-  .toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; z-index: 40; max-width: 90%; }
+  .toast { position: fixed; left: 50%; bottom: var(--toast-b); transform: translateX(-50%); background: var(--toast-bg); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid var(--glass-line); border-radius: 16px; padding: 10px 16px; z-index: 40; max-width: min(90%, 480px); box-shadow: 0 8px 24px var(--glass-sh); }
+  #copyBar { bottom: calc(var(--toast-b) + 52px); }
+
+  /* ---------- Estilo iOS: zonas seguras, cristal, barra de pestañas y mini reproductor ---------- */
+  :root {
+    --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
+    --tab-h: 64px; --bar-b: max(14px, calc(var(--sab) - 6px));
+    --toast-b: calc(var(--bar-b) + var(--tab-h) + 14px);
+  }
+  body.has-mini { --toast-b: calc(var(--bar-b) + var(--tab-h) + 82px); }
+  body.in-player { --toast-b: calc(var(--sab) + 18px); }
+  html, body { -webkit-tap-highlight-color: transparent; }
+  .wrap { padding: calc(var(--sat) + 18px) max(16px, var(--sar)) calc(var(--bar-b) + var(--tab-h) + 36px) max(16px, var(--sal)); }
+  body.has-mini .wrap { padding-bottom: calc(var(--bar-b) + var(--tab-h) + 104px); }
+  body.in-player .wrap { padding-bottom: calc(var(--sab) + 28px); }
+  .statusbg { position: fixed; top: 0; left: 0; right: 0; height: calc(var(--sat) + 10px); z-index: 12; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(var(--bg-rgb), .96) 0%, rgba(var(--bg-rgb), .85) 60%, rgba(var(--bg-rgb), 0) 100%); }
+  .glass { background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid var(--glass-line);
+    box-shadow: 0 10px 30px var(--glass-sh), inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 rgba(255, 255, 255, .05); }
+  .top { margin: 0 0 14px; flex-wrap: nowrap; }
+  .top h1 { font-size: 32px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .roundbtn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; padding: 0; color: var(--text); flex: none; }
+  .roundbtn svg { width: 22px; height: 22px; }
+  .capbtn { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 16px 0 10px; border-radius: 999px; color: var(--text); font-weight: 600; }
+  .capbtn svg { width: 20px; height: 20px; }
+
+  .tabbar { position: fixed; z-index: 15; left: max(16px, var(--sal)); right: max(16px, var(--sar)); bottom: var(--bar-b);
+    display: flex; gap: 10px; align-items: center; justify-content: center; pointer-events: none; }
+  .tabbar > * { pointer-events: auto; }
+  .tabgroup { display: flex; padding: 5px; border-radius: 999px; height: var(--tab-h); flex: 1; max-width: 420px; }
+  .tabgroup button { flex: 1; background: none; border: none; border-radius: 999px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; color: var(--text); font-size: 10.5px; font-weight: 600; padding: 0 4px; opacity: .82; transition: background .2s, color .2s; }
+  .tabgroup button svg { width: 24px; height: 24px; }
+  .tabgroup button[aria-selected="true"] { background: var(--sel-bg); color: var(--accent); opacity: 1; }
+  .addbtn { width: var(--tab-h); height: var(--tab-h); border-radius: 50%; display: grid; place-items: center; color: var(--accent); padding: 0; flex: none; }
+  .addbtn svg { width: 26px; height: 26px; }
+
+  .mini { position: fixed; z-index: 15; left: max(16px, var(--sal)); right: max(16px, var(--sar)); max-width: 494px; margin: 0 auto;
+    bottom: calc(var(--bar-b) + var(--tab-h) + 10px); height: 60px; border-radius: 999px;
+    display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 7px; cursor: pointer; }
+  .mini img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: none; background: var(--panel2); }
+  .mini .mt { flex: 1; min-width: 0; line-height: 1.25; }
+  .mini .mt div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini .m1 { font-weight: 650; font-size: 14px; }
+  .mini .m2 { font-size: 12px; color: var(--muted); }
+  .mini button { background: none; border: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; padding: 0; color: var(--text); flex: none; }
+  .mini button svg { width: 26px; height: 26px; }
+  .mini .mprog { position: absolute; left: 30px; right: 30px; bottom: 3px; height: 2px; border-radius: 1px; background: var(--track); overflow: hidden; }
+  .mini .mprog div { height: 100%; width: 0; background: var(--accent); }
+  body.in-player .tabbar, body.in-player .mini { display: none; }
+  /* Ajustes, al estilo de la app Ajustes de iOS */
+  .setgroup h3 { font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin: 22px 16px 7px; }
+  .setgroup:first-child h3 { margin-top: 6px; }
+  .setlist { background: var(--panel); border-radius: 14px; overflow: hidden; }
+  .setrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+  .setrow:last-child { border-bottom: none; }
+  .setrow > span:first-child { min-width: 0; }
+  .setrow small { display: block; color: var(--muted); font-size: 12px; }
+  button.setrow { width: 100%; background: none; border: none; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; font-size: inherit; color: var(--text); }
+  button.setrow:last-child { border-bottom: none; }
+  button.setrow::after { content: "›"; color: var(--muted); font-size: 22px; line-height: 1; }
+  .setrow select { border: none; background: none; color: var(--muted); text-align: right; text-align-last: right; padding: 4px 0; max-width: 55%; }
+  .seg { display: flex; background: var(--panel2); border-radius: 9px; padding: 2px; flex: none; }
+  .seg button { border: none; background: none; padding: 6px 11px; border-radius: 7px; font-size: 13px; color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--seg-on); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); font-weight: 600; }
+  .setnote { font-size: 12px; color: var(--muted); margin: 7px 16px 0; }
+  .setrow .del { color: var(--danger); background: none; border: none; padding: 6px 4px; flex: none; }
+  .phead { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px;
+    position: sticky; top: calc(var(--sat) + 6px); z-index: 13; pointer-events: none; }
+  .phead > * { pointer-events: auto; }
 
   @media (max-width: 780px) {
     .player { grid-template-columns: 1fr; }
-    .now { position: static; }
-    .now .cover { width: 120px; float: left; margin-right: 14px; }
-    .seekbar { clear: both; padding-top: 6px; }
+    .now { position: static; background: none; border: none; padding: 0; text-align: center; }
+    .now .cover { width: min(78vw, 340px); margin: 0 auto; border-radius: 18px; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
+    .now .book { margin-top: 18px; }
+    .now h2 { font-size: 22px; }
+    .total { text-align: left; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+    input, select, textarea { font-size: 16px !important; }
   }
 </style>
 </head>
@@ -163,16 +268,10 @@
   <!-- BIBLIOTECA -->
   <section id="libView">
     <div class="top">
-      <h1>EscoltaLlibres</h1>
-      <div class="actions">
-        <button id="syncBtn" title="Sincronizar con otro dispositivo">⇄ Sincronizar</button>
-        <button id="addBtn" class="primary">＋ Añadir libro</button>
+      <h1 id="libTitle">EscoltaLlibres</h1>
+      <div class="actions hidden">
+        <button class="roundbtn glass" aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10a7.5 7.5 0 0 1 13.2-3.6L20 8.5M20 4v4.5h-4.5M19.5 14a7.5 7.5 0 0 1-13.2 3.6L4 15.5M4 20v-4.5h4.5"/></svg></button>
       </div>
-    </div>
-    <div class="tabs" role="tablist" aria-label="Secciones">
-      <button role="tab" id="tabBooks" aria-selected="true">Libros</button>
-      <button role="tab" id="tabMarks" aria-selected="false">Marcadores</button>
-      <button role="tab" id="tabStats" aria-selected="false">Estadísticas</button>
     </div>
 
     <div id="paneBooks">
@@ -197,11 +296,58 @@
       </div>
       <div class="group"><h3>Por libro</h3><ul class="items" id="bookStats"></ul></div>
     </div>
+
+    <div id="paneSet" class="hidden">
+      <div class="setgroup"><h3>Apariencia</h3>
+        <div class="setlist">
+          <div class="setrow"><span>Tema</span>
+            <div class="seg" id="themeSeg" role="group" aria-label="Tema">
+              <button data-v="auto">Automático</button><button data-v="light">Claro</button><button data-v="dark">Oscuro</button>
+            </div>
+          </div>
+        </div>
+        <p class="setnote">Automático sigue el modo claro u oscuro del iPhone.</p>
+      </div>
+      <div class="setgroup"><h3>Reproducción</h3>
+        <div class="setlist">
+          <label class="setrow"><span>Velocidad para libros nuevos</span>
+            <select id="setRate"><option>0.8</option><option>0.9</option><option>1</option><option>1.1</option><option>1.2</option><option>1.25</option><option>1.3</option><option>1.5</option><option>1.75</option><option>2</option></select>
+          </label>
+          <label class="setrow"><span>Al reanudar, retroceder<small>Auto: más cuanto más larga fue la pausa</small></span>
+            <select id="rewind">
+              <option value="auto">Auto</option><option value="0">No</option>
+              <option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option>
+            </select>
+          </label>
+          <label class="setrow"><span>Saltos atrás y adelante</span>
+            <select id="setSkip"><option value="10">10 s</option><option value="15">15 s</option><option value="30">30 s</option><option value="60">60 s</option></select>
+          </label>
+        </div>
+      </div>
+      <div class="setgroup"><h3>Datos</h3>
+        <div class="setlist">
+          <button class="setrow" id="syncBtn">Sincronizar con otro dispositivo</button>
+          <button class="setrow" id="setCopy">Copiar progreso (copia de seguridad)</button>
+          <button class="setrow" id="setPaste">Pegar progreso</button>
+        </div>
+        <p class="setnote">Guarda de vez en cuando el progreso copiado en una nota: si un día borras la app, lo recuperas pegándolo.</p>
+      </div>
+      <div class="setgroup"><h3>Libros guardados en la app</h3>
+        <div class="setlist" id="setCopies"></div>
+        <p class="setnote" id="setSpace"></p>
+      </div>
+      <div class="setgroup" id="setInfo"><h3>Información</h3>
+        <div class="setlist">
+          <div class="setrow"><span>Versión</span><span class="muted" id="setVer">—</span></div>
+          <button class="setrow" id="setUpd">Buscar actualizaciones</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- REPRODUCTOR -->
   <section id="playView" class="hidden">
-    <button class="back" id="backBtn">← Biblioteca</button>
+    <div class="phead"><button class="capbtn glass" id="backBtn" aria-label="Volver a la biblioteca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5l-7 7 7 7"/></svg>Biblioteca</button></div>
     <div class="player">
       <div class="now">
         <img class="cover" id="pCover" alt="">
@@ -237,14 +383,6 @@
             </select>
           </label>
         </div>
-        <div class="row">
-          <label title="Al darle a play después de una pausa, vuelve unos segundos atrás para retomar el hilo">Al reanudar, retroceder
-            <select id="rewind">
-              <option value="auto">Auto (según la pausa)</option><option value="0">No</option>
-              <option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option>
-            </select>
-          </label>
-        </div>
         <div class="total">Libro completo: <span id="totalTxt"></span>
           <div class="track"><div class="fill" id="totalFill"></div></div>
         </div>
@@ -266,6 +404,27 @@
     </div>
   </section>
 </div>
+
+<div class="statusbg" aria-hidden="true"></div>
+
+<!-- Mini reproductor -->
+<div class="mini glass hidden" id="mini" role="button" tabindex="0" aria-label="Abrir el reproductor">
+  <img id="miniCover" alt="">
+  <div class="mt"><div class="m1" id="miniT1"></div><div class="m2" id="miniT2"></div></div>
+  <button id="miniPlay" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.5 4.8v14.4c0 .8.9 1.3 1.6.9l11.3-7.2c.6-.4.6-1.4 0-1.8L9.1 3.9c-.7-.4-1.6.1-1.6.9z"/></svg></button>
+  <div class="mprog"><div id="miniProg"></div></div>
+</div>
+
+<!-- Barra de pestañas -->
+<nav class="tabbar" aria-label="Secciones">
+  <div class="tabgroup glass" role="tablist">
+    <button role="tab" id="tabBooks" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="4.2" height="16" rx="1.2"/><rect x="9.2" y="4" width="4.2" height="16" rx="1.2"/><path d="M15.6 5.6l3.7-1 2.9 14.4-3.7 1z"/></svg><span>Libros</span></button>
+    <button role="tab" id="tabMarks" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg><span>Marcadores</span></button>
+    <button role="tab" id="tabStats" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-6M10 20V8M15 20v-9M20 20V4"/></svg><span>Estadísticas</span></button>
+    <button role="tab" id="tabSet" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Ajustes</span></button>
+  </div>
+  <button class="addbtn glass" id="addBtn" aria-label="Añadir libro" title="Añadir libro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</nav>
 
 <!-- Ventana genérica -->
 <div class="modal hidden" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
@@ -13058,7 +13217,7 @@ async function pickFiles(multiple) {
     inp.click();
   });
 }
-function newBook(id) { return { id, pos: 0, rate: 1, u: 0, added: Date.now(), fin: 0, finU: 0, bm: [], ch: [], lt: {} }; }
+function newBook(id) { return { id, pos: 0, rate: +state.prefs.dr || 1, u: 0, added: Date.now(), fin: 0, finU: 0, bm: [], ch: [], lt: {} }; }
 async function addFiles(items) {
   let last = null;
   for (const { file, handle } of items) {
@@ -13121,7 +13280,7 @@ async function deleteCopy(id) {
 }
 function copyBar(text) {
   let el = $("copyBar");
-  if (!el) { el = document.createElement("div"); el.id = "copyBar"; el.className = "toast"; el.setAttribute("role", "status"); el.style.bottom = "max(70px, calc(env(safe-area-inset-bottom) + 50px))"; document.body.appendChild(el); }
+  if (!el) { el = document.createElement("div"); el.id = "copyBar"; el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
   el.textContent = text || ""; el.classList.toggle("hidden", !text);
 }
 async function saveCopy(b, file) {
@@ -13189,9 +13348,13 @@ function chapterName(b, t) {
   const i = chapterIndexAt(b.chapters, t); const c = b.chapters[i].title;
   return /^\d+$/.test(c) ? `Pista ${i + 1}` : c;
 }
+const APP_NAME = $("libTitle").textContent;
 function setLibTab(t) {
+  if (t !== libTab) window.scrollTo(0, 0);
   libTab = t;
-  for (const [k, id] of [["books", "tabBooks"], ["marks", "tabMarks"], ["stats", "tabStats"]]) $(id).setAttribute("aria-selected", String(k === t));
+  $("libTitle").textContent = { books: APP_NAME, marks: "Marcadores", stats: "Estadísticas", set: "Ajustes" }[t];
+  for (const [k, id] of [["books", "tabBooks"], ["marks", "tabMarks"], ["stats", "tabStats"], ["set", "tabSet"]]) $(id).setAttribute("aria-selected", String(k === t));
+  $("paneSet").classList.toggle("hidden", t !== "set");
   $("paneBooks").classList.toggle("hidden", t !== "books");
   $("paneMarks").classList.toggle("hidden", t !== "marks");
   $("paneStats").classList.toggle("hidden", t !== "stats");
@@ -13200,9 +13363,11 @@ function setLibTab(t) {
 $("tabBooks").onclick = () => setLibTab("books");
 $("tabMarks").onclick = () => setLibTab("marks");
 $("tabStats").onclick = () => setLibTab("stats");
+$("tabSet").onclick = () => setLibTab("set");
 function renderAll() {
   if (libTab === "books") renderLibrary();
   else if (libTab === "marks") renderAllMarks();
+  else if (libTab === "set") renderSettings();
   else renderStats();
 }
 function renderLibrary() {
@@ -13457,22 +13622,24 @@ function drawChart(series) {
   const y = (m) => padT + plotH - (m / top) * plotH;
   const slot = plotW / series.length, bw = Math.min(24, Math.max(6, slot * 0.55));
   const every = slot >= 34 ? 1 : 2;
+  const cs = getComputedStyle(document.documentElement), C = (v) => cs.getPropertyValue(v).trim();
+  const cLine = C("--line"), cMuted = C("--muted"), cText = C("--text"), cAcc = C("--accent");
   let g = "";
   for (const v of [0, top / 2, top]) {
-    g += `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" stroke="#2e3344" stroke-width="1"/>`;
-    g += `<text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#9a9fb0">${Math.round(v)}</text>`;
+    g += `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" stroke="${cLine}" stroke-width="1"/>`;
+    g += `<text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="${cMuted}">${Math.round(v)}</text>`;
   }
   const maxIdx = maxM > 0 ? series.findIndex((s) => s.m === maxM) : -1;
   series.forEach((s, i) => {
     const cx = padL + slot * i + slot / 2, x0 = cx - bw / 2, h = Math.max(0, (s.m / top) * plotH), yb = padT + plotH;
     if (h > 0.5) {
       const r = Math.min(4, h, bw / 2);
-      g += `<path class="bar" data-i="${i}" fill="#e0b04f" d="M${x0},${yb} V${yb - h + r} Q${x0},${yb - h} ${x0 + r},${yb - h} H${x0 + bw - r} Q${x0 + bw},${yb - h} ${x0 + bw},${yb - h + r} V${yb} Z"/>`;
+      g += `<path class="bar" data-i="${i}" fill="${cAcc}" d="M${x0},${yb} V${yb - h + r} Q${x0},${yb - h} ${x0 + r},${yb - h} H${x0 + bw - r} Q${x0 + bw},${yb - h} ${x0 + bw},${yb - h + r} V${yb} Z"/>`;
     }
-    if (i === maxIdx) g += `<text x="${cx}" y="${yb - h - 5}" text-anchor="middle" font-size="11" fill="#e9e6df">${Math.round(s.m)}</text>`;
+    if (i === maxIdx) g += `<text x="${cx}" y="${yb - h - 5}" text-anchor="middle" font-size="11" fill="${cText}">${Math.round(s.m)}</text>`;
     if (i % every === 0 || i === series.length - 1) {
       const lab = s.d.toLocaleDateString("es-ES", { weekday: "narrow" }) + " " + s.d.getDate();
-      g += `<text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="11" fill="${i === series.length - 1 ? "#e9e6df" : "#9a9fb0"}">${lab}</text>`;
+      g += `<text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="11" fill="${i === series.length - 1 ? cText : cMuted}">${lab}</text>`;
     }
     g += `<rect class="hit" data-i="${i}" x="${padL + slot * i}" y="${padT}" width="${slot}" height="${plotH}" fill="transparent" tabindex="0" role="img" aria-label="${s.d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}: ${Math.round(s.m)} minutos"/>`;
   });
@@ -13552,18 +13719,69 @@ function buildChapters(b) {
     return { idx: i, start: c.t, end: Math.max(end, c.t + 0.5), num, name, full, kind };
   });
 }
+/* Agrupa los capítulos por partes a partir de sus títulos («Primera parte: …»).
+   Lo de antes de la primera parte va en «Inicio» y el epílogo, notas y créditos en «Final». */
+function chapterGroups() {
+  const parts = chs.filter((c) => c.kind === "parte");
+  if (parts.length < 2) return null;
+  const last = parts[parts.length - 1].idx, groups = [];
+  let g = { title: "Inicio", sub: "", items: [] };
+  for (const c of chs) {
+    if (c.kind === "parte") {
+      if (g.items.length) groups.push(g);
+      const m = c.full.match(/^(.*?parte)\s*[:.\-–—]\s*(.+)$/i);
+      g = { title: m ? m[1] : c.full, sub: m ? m[2] : "", items: [] };
+    } else if (c.idx > last && !g.final && /^(ep[ií]logo|nota final|nota del autor|cr[eé]ditos|ars arcanum|ap[eé]ndice|agradecimientos)/i.test(c.full)) {
+      groups.push(g); g = { title: "Final", sub: "", items: [], final: true };
+    }
+    g.items.push(c);
+  }
+  groups.push(g);
+  return groups;
+}
+let grpOf = [];
+function openGroupOf(i) {
+  const li = grpOf[i]; if (!li || li.classList.contains("open")) return;
+  li.classList.add("open"); li.querySelector(".ghead").setAttribute("aria-expanded", "true");
+}
+function markHere(i) { document.querySelectorAll("#chList li.grp").forEach((g) => g.classList.toggle("here", g === grpOf[i])); }
+function chapterRow(c) {
+  const li = document.createElement("li"); li.tabIndex = 0; li.className = c.kind;
+  li.innerHTML = `<span class="num"></span><span class="name"></span><span class="meta"></span><div class="prog"><div></div></div>`;
+  li.querySelector(".num").textContent = c.num; li.querySelector(".name").textContent = c.name;
+  li.querySelector(".meta").textContent = `${fmt(c.start, true)} · ${Math.round((c.end - c.start) / 60)} min`;
+  li.onclick = () => goTo(c.idx, true);
+  li.onkeydown = (e) => { if (e.key === "Enter") goTo(c.idx, true); };
+  rows[c.idx] = li;
+  return li;
+}
+const durTxt = (s) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
 function renderChapters() {
-  const ol = $("chList"); ol.innerHTML = ""; rows = [];
+  const ol = $("chList"); ol.innerHTML = ""; rows = []; grpOf = [];
   const nCap = chs.filter((c) => c.kind === "cap").length;
   $("ptabCh").textContent = cur.b.chapters && cur.b.chapters.length ? `Capítulos (${nCap || chs.length})` : "Sin capítulos";
+  const groups = chapterGroups();
+  if (groups) {
+    const t = audio.currentTime || cur.b.pos || 0;
+    for (const g of groups) {
+      const li = document.createElement("li"); li.className = "grp";
+      const caps = g.items.filter((c) => c.kind === "cap"), first = g.items[0], lastC = g.items[g.items.length - 1];
+      const range = caps.length ? (caps.length === 1 ? `Capítulo ${caps[0].num}` : `Capítulos ${caps[0].num}–${caps[caps.length - 1].num}`) : `${g.items.length} pistas`;
+      const isHere = t >= first.start - 0.05 && t < lastC.end;
+      if (isHere) li.classList.add("open");
+      li.innerHTML = `<button class="ghead" aria-expanded="${isHere}"><span><span class="gt"></span><span class="gs"></span></span><span class="gm"></span><span class="chev" aria-hidden="true">›</span></button><ol></ol>`;
+      li.querySelector(".gt").textContent = g.title;
+      li.querySelector(".gs").textContent = [g.sub, range].filter(Boolean).join(" · ");
+      li.querySelector(".gm").textContent = durTxt(lastC.end - first.start);
+      li.querySelector(".ghead").onclick = () => { const o = li.classList.toggle("open"); li.querySelector(".ghead").setAttribute("aria-expanded", String(o)); };
+      const inner = li.querySelector("ol");
+      for (const c of g.items) { const r = chapterRow(c); if (c.kind === "parte") r.querySelector(".name").textContent = "Presentación de la parte"; inner.appendChild(r); grpOf[c.idx] = li; }
+      ol.appendChild(li);
+    }
+    return;
+  }
   chs.forEach((c) => {
-    const li = document.createElement("li"); li.tabIndex = 0; li.className = c.kind;
-    li.innerHTML = `<span class="num"></span><span class="name"></span><span class="meta"></span><div class="prog"><div></div></div>`;
-    li.querySelector(".num").textContent = c.num; li.querySelector(".name").textContent = c.name;
-    li.querySelector(".meta").textContent = `${fmt(c.start, true)} · ${Math.round((c.end - c.start) / 60)} min`;
-    li.onclick = () => goTo(c.idx, true);
-    li.onkeydown = (e) => { if (e.key === "Enter") goTo(c.idx, true); };
-    ol.appendChild(li); rows.push(li);
+    ol.appendChild(chapterRow(c));
   });
 }
 function renderPlayerMarks() {
@@ -13582,7 +13800,29 @@ function setPTab(t) {
 }
 $("ptabCh").onclick = () => setPTab("ch");
 $("ptabMk").onclick = () => setPTab("mk");
-function showPlayer() { $("libView").classList.add("hidden"); $("playView").classList.remove("hidden"); window.scrollTo(0, 0); }
+function showPlayer() { $("libView").classList.add("hidden"); $("playView").classList.remove("hidden"); document.body.classList.add("in-player"); window.scrollTo(0, 0); }
+function showLibrary() { $("playView").classList.add("hidden"); $("libView").classList.remove("hidden"); document.body.classList.remove("in-player"); renderAll(); updateMini(true); window.scrollTo(0, 0); }
+const ICON_PLAY = $("miniPlay").innerHTML, ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4.2" height="16" rx="1.2" fill="currentColor"/><rect x="13.8" y="4" width="4.2" height="16" rx="1.2" fill="currentColor"/></svg>';
+let miniState = "";
+function updateMini(force) {
+  const on = !!(cur && audio.src);
+  $("mini").classList.toggle("hidden", !on); document.body.classList.toggle("has-mini", on);
+  if (!on) return;
+  const c = chs[curIdx] || chs[0];
+  const key = cur.b.id + "|" + curIdx;
+  if (force || key !== miniState) {
+    miniState = key;
+    const cv = getCover(cur.b.id); $("miniCover").src = cv || ""; $("miniCover").classList.toggle("hidden", !cv);
+    $("miniT1").textContent = c ? c.full : cur.b.title; $("miniT2").textContent = cur.b.title;
+  }
+  const want = audio.paused ? "p" : "s";
+  if ($("miniPlay").dataset.s !== want) { $("miniPlay").dataset.s = want; $("miniPlay").innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE; }
+  const D = cur.b.duration || audio.duration || 0;
+  $("miniProg").style.width = (D ? Math.min(100, (audio.currentTime / D) * 100) : 0) + "%";
+}
+$("mini").onclick = (e) => { if (e.target.closest("#miniPlay")) return; showPlayer(); };
+$("mini").onkeydown = (e) => { if (e.key === "Enter" && e.target.id === "mini") showPlayer(); };
+$("miniPlay").onclick = (e) => { e.stopPropagation(); audio.paused ? audio.play().catch(() => {}) : audio.pause(); };
 function startPlayer(b, file, seekTo) {
   persist(true);
   const prevUse = b.last || b.u || 0;
@@ -13622,10 +13862,10 @@ function update(force) {
   const c = chs[i];
   if (i !== curIdx || force) {
     if (rows[curIdx]) { rows[curIdx].classList.remove("active"); rows[curIdx].querySelector(".prog > div").style.width = "0"; }
-    curIdx = i; rows[i].classList.add("active");
+    curIdx = i; rows[i].classList.add("active"); markHere(i);
     $("pChap").textContent = c.full;
     $("pSub").textContent = chs.length > 1 ? `Empieza en ${fmt(c.start, true)} · ${Math.round((c.end - c.start) / 60)} min` : "";
-    if (force && pTab === "ch") rows[i].scrollIntoView({ block: "nearest" });
+    if (force && pTab === "ch") { openGroupOf(i); rows[i].scrollIntoView({ block: "nearest" }); }
     setMediaSession();
   }
   const len = c.end - c.start, pos = t - c.start, D = cur.b.duration || audio.duration || 0;
@@ -13635,6 +13875,7 @@ function update(force) {
   $("totalFill").style.width = (D ? (t / D) * 100 : 0) + "%";
   rows[i].querySelector(".prog > div").style.width = Math.min(100, (pos / len) * 100) + "%";
   $("play").textContent = audio.paused ? "▶" : "❚❚";
+  updateMini();
 }
 function persist(force) {
   if (!cur || !audio.src) return;
@@ -13662,8 +13903,15 @@ if ("mediaSession" in navigator) {
 $("seek").addEventListener("input", () => { dragging = true; const c = chs[curIdx]; $("tCur").textContent = fmt(($("seek").value / 1000) * (c.end - c.start)); });
 $("seek").addEventListener("change", () => { const c = chs[curIdx]; audio.currentTime = c.start + ($("seek").value / 1000) * (c.end - c.start); dragging = false; persist(true); });
 $("play").onclick = () => (audio.paused ? audio.play().catch(() => toast("Pulsa de nuevo para reproducir")) : audio.pause());
-$("back30").onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - 30); persist(true); };
-$("fwd30").onclick = () => { audio.currentTime = Math.min((cur && cur.b.duration) || audio.duration || 0, audio.currentTime + 30); persist(true); };
+const skipS = () => +state.prefs.sk || 30;
+$("back30").onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - skipS()); persist(true); };
+$("fwd30").onclick = () => { audio.currentTime = Math.min((cur && cur.b.duration) || audio.duration || 0, audio.currentTime + skipS()); persist(true); };
+function applySkip() {
+  const k = skipS();
+  $("back30").textContent = "−" + k; $("back30").title = `Retroceder ${k} s (←)`;
+  $("fwd30").textContent = "+" + k; $("fwd30").title = `Avanzar ${k} s (→)`;
+}
+applySkip();
 $("prev").onclick = () => { const c = chs[curIdx]; goTo(audio.currentTime - c.start > 5 ? c.idx : c.idx - 1, !audio.paused); };
 $("next").onclick = () => goTo(curIdx + 1, !audio.paused);
 $("gotoForm").addEventListener("submit", (e) => {
@@ -13672,7 +13920,7 @@ $("gotoForm").addEventListener("submit", (e) => {
   if (c) goTo(c.idx, true); else toast(`No hay capítulo ${n}`);
 });
 $("rate").onchange = () => { audio.playbackRate = +$("rate").value; if (cur) { cur.b.rate = +$("rate").value; cur.b.u = Date.now(); save(); } };
-$("backBtn").onclick = () => { persist(true); audio.pause(); $("playView").classList.add("hidden"); $("libView").classList.remove("hidden"); renderAll(); };
+$("backBtn").onclick = () => { persist(true); showLibrary(); };
 
 let sleepAt = null, sleepEnd = null;
 $("sleep").onchange = () => {
@@ -13694,6 +13942,56 @@ function rewindFor(ms) {
 }
 function rewindNote(r) { toast(`↺ ${r} s atrás para retomar el hilo`); }
 $("rewind").value = state.prefs.rw;
+/* ---------- Ajustes ---------- */
+const mqLight = matchMedia("(prefers-color-scheme: light)");
+function applyTheme() {
+  const t = state.prefs.th || "auto";
+  const mode = t === "auto" ? (mqLight.matches ? "light" : "dark") : t;
+  document.documentElement.dataset.theme = mode;
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = mode === "light" ? "#f2f2f7" : "#12141a";
+  for (const b of $("themeSeg").children) b.setAttribute("aria-pressed", String(b.dataset.v === t));
+}
+applyTheme();
+try { mqLight.addEventListener("change", () => { applyTheme(); if (libTab === "stats") renderStats(); }); } catch (e) {}
+$("themeSeg").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.prefs.th = b.dataset.v; save(); applyTheme(); };
+$("setRate").value = String(state.prefs.dr || 1);
+$("setRate").onchange = () => { state.prefs.dr = +$("setRate").value; save(); toast("Se aplicará a los libros que añadas a partir de ahora."); };
+$("setSkip").value = String(skipS());
+$("setSkip").onchange = () => { state.prefs.sk = +$("setSkip").value; save(); applySkip(); };
+async function renderSettings() {
+  const ids = [...stored.keys()].filter((id) => state.books[id]);
+  const box = $("setCopies"); box.innerHTML = "";
+  if (!ids.length) box.innerHTML = '<div class="setrow"><span class="muted">Ningún libro guardado dentro de la app</span></div>';
+  let tot = 0;
+  for (const id of ids) {
+    const m = stored.get(id), b = state.books[id]; tot += m.size;
+    const row = document.createElement("div"); row.className = "setrow";
+    const done = m.got >= m.n;
+    row.innerHTML = `<span><span class="t"></span><small>${gb(m.size)}${done ? "" : " · copia a medias"}</small></span><button class="del">Borrar</button>`;
+    row.querySelector(".t").textContent = b.title;
+    row.querySelector(".del").onclick = async () => {
+      const r = await dialog({ title: "¿Borrar la copia guardada?", text: `Se liberarán ${gb(m.size)}. «${b.title}» sigue en tu biblioteca con su progreso; la próxima vez te pedirá el archivo.`,
+        buttons: [{ label: "Borrar copia", value: "yes", danger: true }, { label: "Cancelar", value: null, primary: true }] });
+      if (r.button !== "yes") return;
+      await deleteCopy(id); renderSettings(); toast("Copia borrada");
+    };
+    box.appendChild(row);
+  }
+  let txt = ids.length ? `Ocupan ${gb(tot)} en total.` : "Guarda un libro desde su menú ⋯ para no tener que buscar el archivo cada vez.";
+  const free = await freeSpace(); if (free !== null) txt += ` Espacio disponible para la app: ${gb(free)}.`;
+  $("setSpace").textContent = txt;
+  let ver = null;
+  try { if (window.caches) { const k = (await caches.keys()).filter((x) => /^escoltallibres-/.test(x)); if (k.length) ver = k[k.length - 1].replace(/^escoltallibres-/, ""); } } catch (e) {}
+  $("setVer").textContent = ver || "local";
+  $("setUpd").classList.toggle("hidden", !window.appUpdate);
+}
+$("setUpd").onclick = async () => {
+  $("setUpd").textContent = "Buscando…";
+  const r = await window.appUpdate();
+  $("setUpd").textContent = "Buscar actualizaciones";
+  if (r === "none") toast("Ya tienes la última versión.");
+  else if (r === "error") toast("No se ha podido comprobar. ¿Tienes conexión?");
+};
 $("rewind").onchange = () => { state.prefs.rw = $("rewind").value; save(); };
 audio.addEventListener("seeking", () => { if (!audio.paused) return; pausedAt = null; });
 audio.addEventListener("play", () => {
@@ -13916,11 +14214,15 @@ $("scanBtn").onclick = startScan;
 $("scanStop").onclick = stopScan;
 $("photoBtn").onclick = () => { const i = $("photoInput"); i.value = ""; i.click(); };
 $("photoInput").onchange = (e) => { const f = e.target.files[0]; if (f) decodePhoto(f); };
-$("copyBtn").onclick = async () => {
+async function copyProgress() {
+  persist(true);
   const text = "ABL2:" + b64(await packPayload());
-  try { await navigator.clipboard.writeText(text); toast("Progreso copiado. Pégalo en el otro dispositivo con «Pegar progreso»."); }
-  catch (e) { $("pasteBox").classList.remove("hidden"); $("pasteArea").value = text; $("pasteArea").select(); toast("Cópialo a mano: ya está seleccionado."); }
-};
+  try { await navigator.clipboard.writeText(text); toast("Progreso copiado. Pégalo en una nota o en el otro dispositivo con «Pegar progreso»."); }
+  catch (e) { $("syncModal").classList.remove("hidden"); $("pasteBox").classList.remove("hidden"); $("pasteArea").value = text; $("pasteArea").select(); toast("Cópialo a mano: ya está seleccionado."); }
+}
+$("copyBtn").onclick = copyProgress;
+$("setCopy").onclick = copyProgress;
+$("setPaste").onclick = () => { $("syncResult").classList.add("hidden"); $("scanBox").classList.add("hidden"); $("syncModal").classList.remove("hidden"); $("pasteBtn").click(); };
 $("pasteBtn").onclick = async () => {
   $("pasteBox").classList.remove("hidden"); $("pasteArea").value = "";
   try { const t = await navigator.clipboard.readText(); if (t && /^ABL[12]:/.test(t.trim())) { $("pasteArea").value = t.trim(); importText(t); return; } } catch (e) {}
@@ -13955,6 +14257,12 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       nw && nw.addEventListener("statechange", () => { if (nw.state === "installed" && navigator.serviceWorker.controller) showUpdate(reg); });
     });
     const check = () => reg.update().catch(() => {});
+    window.appUpdate = async () => {
+      try { await reg.update(); } catch (e) { return "error"; }
+      for (let i = 0; i < 40 && reg.installing; i++) await new Promise((r) => setTimeout(r, 250));
+      if (reg.waiting) { showUpdate(reg); return "new"; }
+      return "none";
+    };
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
   }).catch(() => {});
 }
