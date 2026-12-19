@@ -403,6 +403,18 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .bknote .bkgo { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; border: none; background: var(--accent); color: var(--accent-ink); font-weight: 650; font-size: 14px; }
   .bknote .bkx { flex: none; width: 34px; height: 34px; border-radius: 50%; border: none; background: none; color: var(--muted); display: grid; place-items: center; padding: 0; }
   .bknote .bkx svg { width: 18px; height: 18px; }
+  /* Aviso para instalar la app cuando se abre desde el navegador */
+  .install { margin: 0 0 16px; padding: 14px 10px 14px 16px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 14px; font-size: 14px; line-height: 1.4; }
+  .install .ihead { display: flex; align-items: center; gap: 8px; }
+  .install .ihead b { flex: 1; font-size: 15px; }
+  .install .bkx { flex: none; width: 32px; height: 32px; margin: -6px 0; border-radius: 50%; border: none; background: none; color: var(--muted); display: grid; place-items: center; padding: 0; }
+  .install .bkx svg { width: 18px; height: 18px; }
+  .install .isub { margin: 2px 8px 10px 0; color: var(--muted); font-size: 13px; }
+  .install .isteps { margin: 0; padding: 0 8px 0 0; list-style: none; counter-reset: st; display: grid; gap: 8px; }
+  .install .isteps li { counter-increment: st; display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: start; }
+  .install .isteps li::before { content: counter(st); width: 22px; height: 22px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line); color: var(--accent); font-size: 12px; font-weight: 700; display: grid; place-items: center; margin-top: -1px; }
+  .install .ico { width: 17px; height: 17px; vertical-align: -3px; color: var(--accent); }
+  .install .bkgo { margin-top: 12px; height: 36px; padding: 0 18px; border-radius: 999px; border: none; background: var(--accent); color: var(--accent-ink); font-weight: 650; font-size: 14px; }
   .ovl .phead, .ovl .now { position: static !important; }
   .mini:not(.hidden) { animation: miniIn .34s cubic-bezier(.34, 1.4, .64, 1); }
   li.grp.open ol { animation: paneIn .22s ease-out; }
@@ -442,6 +454,21 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
     </div>
 
     <div id="paneBooks">
+      <div class="install hidden" id="installCard" role="region" aria-label="Instalar la app">
+        <div class="ihead"><b>Ponla en tu pantalla de inicio</b><button class="bkx" id="installX" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <p class="isub">Así se abre como una app, a pantalla completa y sin internet.</p>
+        <ol class="isteps" id="installIOS">
+          <li><span>Toca <b>Compartir</b> <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Compartir" role="img"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> — en Safari está en la barra de abajo o dentro del botón <b>···</b></span></li>
+          <li><span>Baja y elige <b>«Añadir a pantalla de inicio»</b></span></li>
+          <li><span>Toca <b>«Añadir»</b>. Ya puedes abrirla desde su icono.</span></li>
+        </ol>
+        <ol class="isteps" id="installAndroid">
+          <li><span>Toca el menú <b>⋮</b> de Chrome, arriba a la derecha</span></li>
+          <li><span>Elige <b>«Instalar app»</b> o <b>«Añadir a pantalla de inicio»</b></span></li>
+          <li><span>Confirma. Ya puedes abrirla desde su icono.</span></li>
+        </ol>
+        <button class="bkgo hidden" id="installGo">Instalar</button>
+      </div>
       <div class="findbar" id="findbar">
         <label class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><input type="search" id="libSearch" placeholder="Buscar" aria-label="Buscar libros" autocomplete="off" enterkeyhint="search"></label>
         <button class="filterbtn" id="filterBtn" aria-label="Filtrar libros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M7 12h10M10 17.5h4"/></svg><span id="filterTxt"></span></button>
@@ -14871,6 +14898,30 @@ $("restoreInput").onchange = async (e) => {
     toast(parts.length ? "Copia recuperada: " + parts.join(", ") + "." : "Ya tenías todo al día.");
   } catch (err) { toast("Ese archivo no es una copia de EscoltaLlibres."); }
 };
+/* ---------- Instalar en la pantalla de inicio ---------- */
+const isInstalled = () => !!navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+const isAndroid = /Android/i.test(navigator.userAgent);
+const isIOS = !isAndroid && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+let installEvt = null;
+function updateInstallCard() {
+  const show = !isInstalled() && (isIOS || isAndroid) && !state.prefs.ix;
+  $("installCard").classList.toggle("hidden", !show);
+  if (!show) return;
+  $("installIOS").classList.toggle("hidden", !isIOS);
+  /* En Android, si Chrome lo permite, un botón lo instala directamente */
+  $("installAndroid").classList.toggle("hidden", !isAndroid || !!installEvt);
+  $("installGo").classList.toggle("hidden", !installEvt);
+}
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; updateInstallCard(); });
+addEventListener("appinstalled", () => { installEvt = null; updateInstallCard(); });
+$("installGo").onclick = async () => {
+  if (!installEvt) return;
+  installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {}
+  installEvt = null; updateInstallCard();
+};
+$("installX").onclick = () => { state.prefs.ix = 1; save(); updateInstallCard(); };
+updateInstallCard();
+
 function updateBackupNote() {
   const bk = state.prefs.bk || 0, all = Object.values(state.books);
   const lastAct = Math.max(0, ...all.map((b) => b.last || 0));
