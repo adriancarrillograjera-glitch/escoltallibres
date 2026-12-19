@@ -14272,7 +14272,7 @@ function startPlayer(b, file, seekTo) {
   audio.addEventListener("loadedmetadata", () => {
     if (isFinite(audio.duration) && Math.abs((b.duration || 0) - audio.duration) > 2) { b.duration = audio.duration; chs = buildChapters(b); renderChapters(); save(); }
     let p = seekTo !== undefined ? seekTo : (b.fin ? 0 : b.pos || 0);
-    if (seekTo === undefined && p > 0 && prevUse) { const r = rewindFor(Date.now() - prevUse); if (r) { p = Math.max(0, p - r); rewindNote(r); } }
+    if (seekTo === undefined && p > 0 && prevUse) p = rewindTo(p, rewindFor(Date.now() - prevUse));
     audio.currentTime = p < (b.duration || audio.duration) - 3 ? p : 0;
     audio.playbackRate = b.rate || 1;
     update(true);
@@ -14417,6 +14417,16 @@ function rewindFor(ms) {
   return s < 3 ? 0 : s < 30 ? 3 : s < 300 ? 6 : s < 1800 ? 10 : s < 7200 ? 15 : s < 86400 ? 20 : 30;
 }
 function rewindNote(r) { toast(`Retrocede ${r} s para retomar el hilo`); }
+/* Nunca retrocede más allá del principio del capítulo en el que estás: si acabas de entrar en uno,
+   como mucho vuelve a su inicio (y si estás en sus primeros segundos, no retrocede). */
+function rewindTo(t, r) {
+  if (!r || t <= 1) return t;
+  let start = 0;
+  for (const c of chs) { if (c.start <= t + 0.05) start = c.start; else break; }
+  const to = Math.max(start, t - r), back = Math.round(t - to);
+  if (back < 1) return t;
+  rewindNote(back); return to;
+}
 $("rewind").value = state.prefs.rw;
 /* ---------- Ajustes ---------- */
 const mqLight = matchMedia("(prefers-color-scheme: light)");
@@ -14479,7 +14489,7 @@ let watchdog = null, recovering = false;
 function resumePlay() {
   if (pausedAt) {
     const r = rewindFor(Date.now() - pausedAt); pausedAt = null;
-    if (r && audio.currentTime > 1) { audio.currentTime = Math.max(0, audio.currentTime - r); rewindNote(r); }
+    const to = rewindTo(audio.currentTime, r); if (to !== audio.currentTime) audio.currentTime = to;
   }
   const p = audio.play();
   armWatchdog();
