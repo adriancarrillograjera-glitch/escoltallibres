@@ -301,6 +301,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .brand .logo { width: 40px; height: 40px; flex: none; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .3)); }
   body:not(.tab-books) .brand .logo, body:not(.tab-books) .spines { display: none; }
   .top h1 .acc { color: var(--accent); }
+  body.tab-set .top h1 { padding-left: 16px; }  /* en Ajustes, alineado con los títulos de sección y las filas */
   .brandcol { display: inline-flex; flex-direction: column; min-width: 0; max-width: 100%; }
   .spines { display: flex; gap: 4px; margin: 10px 0 4px; }
   .spines i { height: 4px; border-radius: 2px; display: block; width: 0; }
@@ -13534,6 +13535,7 @@ const APP_NAME = $("libTitle").textContent;
 function paintTitle(t) {
   if (t === "books") { const m = APP_NAME.match(/^(.+?[a-zà-ÿ])([A-ZÀ-Ý].*)$/); if (m) { $("libTitle").textContent = m[1]; const sp = document.createElement("span"); sp.className = "acc"; sp.textContent = m[2]; $("libTitle").appendChild(sp); } }
   document.body.classList.toggle("tab-books", t === "books");
+  document.body.classList.toggle("tab-set", t === "set");
 }
 paintTitle("books");
 /* Burbuja de la barra de pestañas: se desliza de una pestaña a otra con un toque «líquido» */
