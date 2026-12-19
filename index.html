@@ -252,13 +252,14 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .tabbar { position: fixed; z-index: 15; left: max(16px, var(--sal)); right: max(16px, var(--sar)); bottom: var(--bar-b);
     display: flex; gap: 10px; align-items: center; justify-content: center; pointer-events: none; }
   .tabbar > * { pointer-events: auto; }
-  .tabgroup { display: flex; padding: 5px; border-radius: 999px; height: var(--tab-h); flex: 1; max-width: 420px; }
+  .tabgroup { display: flex; padding: 5px; border-radius: 999px; height: var(--tab-h); flex: none; width: min(296px, 100%); }
   .tabgroup button { flex: 1; background: none; border: none; border-radius: 999px; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 2px; color: var(--text); font-size: 10.5px; font-weight: 600; padding: 0 4px; opacity: .82; transition: background .2s, color .2s; }
   .tabgroup button svg { width: 24px; height: 24px; }
   .tabgroup button[aria-selected="true"] { background: var(--sel-bg); color: var(--accent); opacity: 1; }
-  .addbtn { width: var(--tab-h); height: var(--tab-h); border-radius: 50%; display: grid; place-items: center; color: var(--accent); padding: 0; flex: none; }
-  .addbtn svg { width: 26px; height: 26px; }
+  .addbtn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); padding: 0; flex: none; align-self: flex-start; margin-top: -2px; }
+  .addbtn svg { width: 22px; height: 22px; }
+  body:not(.tab-books) .addbtn { display: none; }
 
   .mini { position: fixed; z-index: 15; left: max(16px, var(--sal)); right: max(16px, var(--sar)); max-width: 494px; margin: 0 auto;
     bottom: calc(var(--bar-b) + var(--tab-h) + 10px); height: 60px; border-radius: 999px;
@@ -362,9 +363,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
 <g transform="translate(525 512) scale(1.22) translate(-553 -512)"><rect x="318" y="265" width="91" height="62" rx="10" fill="#f1e4c6"/><rect x="334" y="265" width="9" height="62" fill="#d3c19b"/><rect x="384" y="265" width="9" height="62" fill="#d3c19b"/><rect x="318" y="337" width="217" height="62" rx="10" fill="#e98b6d"/><rect x="334" y="337" width="9" height="62" fill="#c66d52"/><rect x="510" y="337" width="9" height="62" fill="#c66d52"/><rect x="390" y="358" width="74" height="20" rx="5" fill="#c66d52" opacity=".6"/><rect x="318" y="409" width="344" height="62" rx="10" fill="#c8643b"/><rect x="334" y="409" width="9" height="62" fill="#a44c2a"/><rect x="637" y="409" width="9" height="62" fill="#a44c2a"/><rect x="432" y="430" width="117" height="20" rx="5" fill="#a44c2a" opacity=".6"/><rect x="318" y="481" width="470" height="62" rx="10" fill="#e0b04f"/><rect x="334" y="481" width="9" height="62" fill="#b98b2f"/><rect x="763" y="481" width="9" height="62" fill="#b98b2f"/><rect x="473" y="502" width="160" height="20" rx="5" fill="#b98b2f" opacity=".6"/><rect x="318" y="553" width="344" height="62" rx="10" fill="#8fb39a"/><rect x="334" y="553" width="9" height="62" fill="#6f9480"/><rect x="637" y="553" width="9" height="62" fill="#6f9480"/><rect x="432" y="574" width="117" height="20" rx="5" fill="#6f9480" opacity=".6"/><rect x="318" y="625" width="217" height="62" rx="10" fill="#f1e4c6"/><rect x="334" y="625" width="9" height="62" fill="#d3c19b"/><rect x="510" y="625" width="9" height="62" fill="#d3c19b"/><rect x="390" y="646" width="74" height="20" rx="5" fill="#d3c19b" opacity=".6"/><rect x="318" y="697" width="91" height="62" rx="10" fill="#e98b6d"/><rect x="334" y="697" width="9" height="62" fill="#c66d52"/><rect x="384" y="697" width="9" height="62" fill="#c66d52"/></g></svg><h1 id="libTitle">EscoltaLlibres</h1></div>
         <div class="spines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       </div>
-      <div class="actions hidden">
-        <button class="roundbtn glass" aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10a7.5 7.5 0 0 1 13.2-3.6L20 8.5M20 4v4.5h-4.5M19.5 14a7.5 7.5 0 0 1-13.2 3.6L4 15.5M4 20v-4.5h4.5"/></svg></button>
-      </div>
+      <button class="addbtn glass" id="addBtn" aria-label="Añadir libro" title="Añadir libro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
 
     <div id="paneBooks">
@@ -525,7 +524,6 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
     <button role="tab" id="tabStats" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-6M10 20V8M15 20v-9M20 20V4"/></svg><span>Estadísticas</span></button>
     <button role="tab" id="tabSet" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Ajustes</span></button>
   </div>
-  <button class="addbtn glass" id="addBtn" aria-label="Añadir libro" title="Añadir libro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </nav>
 
 <!-- Menú inferior -->
