@@ -306,7 +306,8 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .spines i:nth-child(5) { flex-grow: 26; background: var(--b-cream); }
   .chips button[aria-pressed="true"] { background: var(--b-cream); color: #1f2a2e; border-color: var(--b-cream); }
   .card .bar > div { background: linear-gradient(90deg, var(--b-coral), var(--b-gold)); }
-  .card .badge { background: var(--b-coral); color: #2a130b; }
+  .card .badge { background: var(--accent); color: var(--accent-ink); }
+  .card.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 8px 24px rgba(224, 176, 79, .14); }
   .card .badge.done { background: var(--b-sage); color: #10211a; }
   .card .ph { color: var(--b-cream); }
   .ghead { border-left: 5px solid var(--spine, var(--b-gold)); }
@@ -13541,7 +13542,7 @@ function renderLibrary() {
     : `<p style="font-size:17px;font-weight:600">Tu biblioteca está vacía</p><p class="muted">Pulsa «Añadir libro» y elige un audiolibro (.m4b, .m4a o .mp3) de tus archivos.<br>Se leen sus capítulos, título y portada, y se recuerda por dónde vas.</p>`;
   const lastId = all.length && all[0].last ? all[0].id : null;
   books.forEach((b) => {
-    const card = document.createElement("div"); card.className = "card" + (b.fin ? " fin" : ""); card.tabIndex = 0; card.setAttribute("role", "button");
+    const card = document.createElement("div"); card.className = "card" + (b.fin ? " fin" : "") + (b.id === lastId && !b.fin ? " current" : ""); card.tabIndex = 0; card.setAttribute("role", "button");
     const cv = getCover(b.id);
     const frac = b.fin ? 1 : b.duration ? Math.min(1, (b.pos || 0) / b.duration) : 0;
     let st;
@@ -13551,7 +13552,7 @@ function renderLibrary() {
     else if (!b.pos || b.pos <= 5) st = "Sin empezar";
     else st = `${chapterName(b, b.pos) || fmt(b.pos, true)}${b.duration ? " · quedan " + hours(b.duration - b.pos) : ""}`;
     card.innerHTML = `${cv ? '<img class="cv" alt="">' : '<div class="ph"></div>'}
-      ${b.fin ? '<span class="badge done">Terminado</span>' : b.id === lastId ? '<span class="badge">Último</span>' : ""}
+      ${b.fin ? '<span class="badge done">Terminado</span>' : b.id === lastId ? '<span class="badge">Leyendo</span>' : ""}
       <button class="more" aria-label="Opciones de este libro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="18.5" cy="12" r="1.9" fill="currentColor"/></svg></button>
       <div class="body"><div class="t"></div><div class="a"></div>
       <div class="bar"><div style="width:${(frac * 100).toFixed(1)}%"></div></div><div class="st"></div>${hasCopy(b.id) ? '<div class="st saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Guardado en la app</div>' : ""}</div>`;
