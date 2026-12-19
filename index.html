@@ -13590,7 +13590,7 @@ $("addBtn").onclick = async () => {
 /* ---------- Carpeta de audiolibros (Chrome en Android y en ordenador) ----------
    Se elige una vez; la app añade sola los audiolibros que haya dentro y encuentra el archivo de cada libro. */
 const CAN_DIR = "showDirectoryPicker" in window && !IS_IOS;
-const AUDIO_RX = /\.(m4b|m4a|mp3|aac|ogg|opus|flac|wav)$/i;
+const AUDIO_RX = /\.(m4b|m4a|mp4|mp3|aac|ogg|opus|flac|wav)$/i;  // Drive a veces sube los .m4b como «.m4b.mp4»
 let dirState = "none", dirName = "";  // none | ok | perm (Chrome tiene que volver a pedir permiso) | broken (ya no se puede leer: renombrada o movida)
 const within = (p, ms, v = null) => Promise.race([p, new Promise((r) => setTimeout(() => r(v), ms))]);  // nunca quedarse esperando
 async function listAudio(dir, depth = 0, out = []) {
