@@ -317,6 +317,17 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .setgroup:nth-child(5n+5), .tile:nth-child(5n+5) { --spine: var(--b-cream); }
   .tile { border-top: 3px solid var(--spine, var(--b-gold)); }
   .mini .mprog div, .total .fill { background: linear-gradient(90deg, var(--b-coral), var(--b-gold)); }
+  /* Buscador y filtro de la biblioteca */
+  .findbar { display: flex; gap: 8px; margin-bottom: 16px; }
+  .searchbox { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: 13px; cursor: text; }
+  .searchbox:focus-within { border-color: var(--accent); }
+  .searchbox svg { width: 17px; height: 17px; color: var(--muted); flex: none; }
+  .searchbox input { flex: 1; min-width: 0; height: 100%; border: none; background: none; padding: 0; outline: none; -webkit-appearance: none; appearance: none; }
+  .searchbox input:focus-visible { outline: none; }
+  .filterbtn { height: 42px; min-width: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 11px; border-radius: 13px; background: var(--panel2); border: 1px solid var(--line); color: var(--text); font-size: 14px; font-weight: 600; flex: none; }
+  .filterbtn svg { width: 19px; height: 19px; }
+  .filterbtn span:empty { display: none; }
+  .filterbtn.on { color: var(--accent); border-color: var(--accent); }
   .phead { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px;
     position: sticky; top: calc(var(--sat) + 6px); z-index: 13; pointer-events: none; }
   .phead > * { pointer-events: auto; }
@@ -349,7 +360,10 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
 
     <div class="spines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div id="paneBooks">
-      <div class="chips" id="chips" aria-label="Filtrar libros"></div>
+      <div class="findbar" id="findbar">
+        <label class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><input type="search" id="libSearch" placeholder="Buscar" aria-label="Buscar libros" autocomplete="off" enterkeyhint="search"></label>
+        <button class="filterbtn" id="filterBtn" aria-label="Filtrar libros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M7 12h10M10 17.5h4"/></svg><span id="filterTxt"></span></button>
+      </div>
       <div id="grid" class="grid"></div>
       <div id="empty" class="empty hidden"></div>
     </div>
@@ -13497,22 +13511,30 @@ function renderAll() {
   else if (libTab === "set") renderSettings();
   else renderStats();
 }
+const FILTERS = { all: "Todos", on: "Escuchando", new: "Sin empezar", fin: "Terminados" };
+let libCounts = {};
+const norm = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+$("libSearch").addEventListener("input", () => renderLibrary());
+$("filterBtn").onclick = async () => {
+  const v = await sheet({ title: "Mostrar", options: ["all", "on", "new", "fin"].map((k) => ({ label: `${FILTERS[k]} (${libCounts[k] || 0})`, value: k, checked: filter === k })) });
+  if (v === null) return;
+  filter = v; renderLibrary();
+};
 function renderLibrary() {
   const all = Object.values(state.books).sort((a, b) => (b.last || b.added || 0) - (a.last || a.added || 0));
   const counts = { all: all.length, on: 0, new: 0, fin: 0 }; all.forEach((b) => counts[status(b)]++);
-  const chips = $("chips"); chips.innerHTML = "";
-  for (const [k, label] of [["all", "Todos"], ["on", "Escuchando"], ["new", "Nuevos"], ["fin", "Terminados"]]) {
-    const c = document.createElement("button"); c.textContent = `${label} (${counts[k]})`;
-    c.setAttribute("aria-pressed", String(filter === k)); c.onclick = () => { filter = k; renderLibrary(); };
-    chips.appendChild(c);
-  }
-  chips.classList.toggle("hidden", !all.length);
-  const books = filter === "all" ? all : all.filter((b) => status(b) === filter);
+  libCounts = counts;
+  $("findbar").classList.toggle("hidden", !all.length);
+  $("filterBtn").classList.toggle("on", filter !== "all");
+  $("filterTxt").textContent = filter === "all" ? "" : FILTERS[filter];
+  $("filterBtn").setAttribute("aria-label", filter === "all" ? "Filtrar libros" : `Filtro: ${FILTERS[filter]}`);
+  const q = norm($("libSearch").value.trim());
+  const books = all.filter((b) => (filter === "all" || status(b) === filter) && (!q || norm(`${b.title} ${b.author || ""}`).includes(q)));
   const grid = $("grid"); grid.innerHTML = "";
   const empty = $("empty");
   empty.classList.toggle("hidden", books.length > 0);
   empty.innerHTML = all.length
-    ? `<p class="muted">No hay libros en «${{ on: "Escuchando", new: "Nuevos", fin: "Terminados" }[filter]}».</p>`
+    ? (q ? `<p class="muted">Ningún libro coincide con «${esc($("libSearch").value.trim())}»${filter !== "all" ? ` en «${FILTERS[filter]}»` : ""}.</p>` : `<p class="muted">No hay libros en «${FILTERS[filter]}».</p>`)
     : `<p style="font-size:17px;font-weight:600">Tu biblioteca está vacía</p><p class="muted">Pulsa «Añadir libro» y elige un audiolibro (.m4b, .m4a o .mp3) de tus archivos.<br>Se leen sus capítulos, título y portada, y se recuerda por dónde vas.</p>`;
   const lastId = all.length && all[0].last ? all[0].id : null;
   books.forEach((b) => {
