@@ -296,13 +296,14 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .brand .logo { width: 40px; height: 40px; flex: none; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .3)); }
   body:not(.tab-books) .brand .logo, body:not(.tab-books) .spines { display: none; }
   .top h1 .acc { color: var(--accent); }
-  .spines { display: flex; gap: 3px; margin: -4px 0 16px; }
-  .spines i { height: 4px; border-radius: 2px; display: block; }
-  .spines i:nth-child(1) { width: 26px; background: var(--b-coral); }
-  .spines i:nth-child(2) { width: 40px; background: var(--b-rust); }
-  .spines i:nth-child(3) { width: 58px; background: var(--b-gold); }
-  .spines i:nth-child(4) { width: 40px; background: var(--b-sage); }
-  .spines i:nth-child(5) { width: 26px; background: var(--b-cream); }
+  .brandcol { display: inline-flex; flex-direction: column; min-width: 0; max-width: 100%; }
+  .spines { display: flex; gap: 4px; margin: 10px 0 4px; }
+  .spines i { height: 4px; border-radius: 2px; display: block; width: 0; }
+  .spines i:nth-child(1) { flex-grow: 26; background: var(--b-coral); }
+  .spines i:nth-child(2) { flex-grow: 40; background: var(--b-rust); }
+  .spines i:nth-child(3) { flex-grow: 58; background: var(--b-gold); }
+  .spines i:nth-child(4) { flex-grow: 40; background: var(--b-sage); }
+  .spines i:nth-child(5) { flex-grow: 26; background: var(--b-cream); }
   .chips button[aria-pressed="true"] { background: var(--b-cream); color: #1f2a2e; border-color: var(--b-cream); }
   .card .bar > div { background: linear-gradient(90deg, var(--b-coral), var(--b-gold)); }
   .card .badge { background: var(--b-coral); color: #2a130b; }
@@ -350,15 +351,17 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   <!-- BIBLIOTECA -->
   <section id="libView">
     <div class="top">
+      <div class="brandcol">
       <div class="brand"><svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="lgbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4550"/><stop offset="1" stop-color="#0c1f26"/></linearGradient></defs>
 <rect width="1024" height="1024" rx="228" fill="url(#lgbg)"/>
 <g transform="translate(525 512) scale(1.22) translate(-553 -512)"><rect x="318" y="265" width="91" height="62" rx="10" fill="#f1e4c6"/><rect x="334" y="265" width="9" height="62" fill="#d3c19b"/><rect x="384" y="265" width="9" height="62" fill="#d3c19b"/><rect x="318" y="337" width="217" height="62" rx="10" fill="#e98b6d"/><rect x="334" y="337" width="9" height="62" fill="#c66d52"/><rect x="510" y="337" width="9" height="62" fill="#c66d52"/><rect x="390" y="358" width="74" height="20" rx="5" fill="#c66d52" opacity=".6"/><rect x="318" y="409" width="344" height="62" rx="10" fill="#c8643b"/><rect x="334" y="409" width="9" height="62" fill="#a44c2a"/><rect x="637" y="409" width="9" height="62" fill="#a44c2a"/><rect x="432" y="430" width="117" height="20" rx="5" fill="#a44c2a" opacity=".6"/><rect x="318" y="481" width="470" height="62" rx="10" fill="#e0b04f"/><rect x="334" y="481" width="9" height="62" fill="#b98b2f"/><rect x="763" y="481" width="9" height="62" fill="#b98b2f"/><rect x="473" y="502" width="160" height="20" rx="5" fill="#b98b2f" opacity=".6"/><rect x="318" y="553" width="344" height="62" rx="10" fill="#8fb39a"/><rect x="334" y="553" width="9" height="62" fill="#6f9480"/><rect x="637" y="553" width="9" height="62" fill="#6f9480"/><rect x="432" y="574" width="117" height="20" rx="5" fill="#6f9480" opacity=".6"/><rect x="318" y="625" width="217" height="62" rx="10" fill="#f1e4c6"/><rect x="334" y="625" width="9" height="62" fill="#d3c19b"/><rect x="510" y="625" width="9" height="62" fill="#d3c19b"/><rect x="390" y="646" width="74" height="20" rx="5" fill="#d3c19b" opacity=".6"/><rect x="318" y="697" width="91" height="62" rx="10" fill="#e98b6d"/><rect x="334" y="697" width="9" height="62" fill="#c66d52"/><rect x="384" y="697" width="9" height="62" fill="#c66d52"/></g></svg><h1 id="libTitle">EscoltaLlibres</h1></div>
+        <div class="spines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
       <div class="actions hidden">
         <button class="roundbtn glass" aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10a7.5 7.5 0 0 1 13.2-3.6L20 8.5M20 4v4.5h-4.5M19.5 14a7.5 7.5 0 0 1-13.2 3.6L4 15.5M4 20v-4.5h4.5"/></svg></button>
       </div>
     </div>
 
-    <div class="spines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div id="paneBooks">
       <div class="findbar" id="findbar">
         <label class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><input type="search" id="libSearch" placeholder="Buscar" aria-label="Buscar libros" autocomplete="off" enterkeyhint="search"></label>
