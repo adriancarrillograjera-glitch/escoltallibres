@@ -14677,7 +14677,9 @@ applyTheme();
 try { mqLight.addEventListener("change", () => { applyTheme(); if (libTab === "stats") renderStats(); }); } catch (e) {}
 for (const b of $("langSeg").children) b.setAttribute("aria-pressed", String(b.dataset.v === LANG));
 $("langSeg").onclick = (e) => { const b = e.target.closest("button"); if (!b || b.dataset.v === LANG) return;
-  state.prefs.lg = b.dataset.v; save(); location.reload(); };  // recarga para dibujarlo todo en el idioma nuevo
+  state.prefs.lg = b.dataset.v; save();
+  try { sessionStorage.setItem("ebBack", JSON.stringify({ tab: libTab, y: window.scrollY })); } catch (e) {}  // al recargar, vuelve aquí
+  location.reload(); };  // recarga para dibujarlo todo en el idioma nuevo
 $("themeSeg").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.prefs.th = b.dataset.v; save(); applyTheme(); };
 $("setRate").value = String(state.prefs.dr || 1);
 $("setRate").onchange = () => { state.prefs.dr = +$("setRate").value; save(); toast("Se aplicará a los libros que añadas a partir de ahora."); };
@@ -15129,6 +15131,10 @@ updateBatNote();
 $("setBattery").classList.toggle("hidden", !IS_ANDROID);
 
 renderAll();
+try {  // tras cambiar el idioma, seguir en Ajustes donde estabas
+  const back = JSON.parse(sessionStorage.getItem("ebBack") || "null"); sessionStorage.removeItem("ebBack");
+  if (back && back.tab && back.tab !== "books") { setLibTab(back.tab); if (tabAnimDone) tabAnimDone(); const go = () => window.scrollTo(0, back.y || 0); requestAnimationFrame(go); setTimeout(go, 150); setTimeout(go, 450); }
+} catch (e) {}
 scanDir(false);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && dirState === "ok") scanDir(false); });
 loadStoredIndex();
