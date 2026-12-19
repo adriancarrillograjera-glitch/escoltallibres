@@ -36,13 +36,14 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
     --toast-bg: rgba(22, 27, 30, .95); --seg-on: #2a3236;
   }
   :root[data-theme="light"] {
-    --bg: #f5efe3; --panel: #fffcf6; --panel2: #ece3d1; --line: #ddd2bd;
-    --text: #1f2a2e; --muted: #6b6a62; --accent: #9a6700; --accent-ink: #ffffff; --ok: #2e7d45; --ok-ink: #ffffff; --danger: #c0392b;
-    --bg-rgb: 245, 239, 227; --ph1: #1d4550; --ph2: #0c1f26; --active-bg: #f8ebcb;
+    /* Papel cálido y apagado: sin blancos puros que deslumbren */
+    --bg: #e7e0d2; --panel: #efe9dc; --panel2: #ddd5c4; --line: #cec4b0;
+    --text: #2b3336; --muted: #57564f; --accent: #855800; --accent-ink: #ffffff; --ok: #2e7d45; --ok-ink: #ffffff; --danger: #c0392b;
+    --bg-rgb: 231, 224, 210; --ph1: #1d4550; --ph2: #0c1f26; --active-bg: #eddcb6;
     --b-cream: #e6d3a8; --b-coral: #d9714f; --b-rust: #b4532c; --b-gold: #c99528; --b-sage: #6f9a80;
     --ok-bg: #e6f4ea; --ok-line: #a8d5b5; --err-bg: #fdecea; --err-line: #f0b4ac; --err-text: #a5281b;
-    --glass: rgba(255, 252, 244, .66); --glass-line: rgba(0, 0, 0, .08); --glass-hi: rgba(255, 255, 255, .9); --glass-sh: rgba(0, 0, 0, .14);
-    --toast-bg: rgba(255, 252, 244, .95); --sel-bg: rgba(0, 0, 0, .07); --track: rgba(0, 0, 0, .1); --seg-on: #fffcf6;
+    --glass: rgba(239, 233, 220, .72); --glass-line: rgba(0, 0, 0, .09); --glass-hi: rgba(255, 255, 255, .5); --glass-sh: rgba(0, 0, 0, .12);
+    --toast-bg: rgba(239, 233, 220, .96); --sel-bg: rgba(0, 0, 0, .07); --track: rgba(0, 0, 0, .11); --seg-on: #f4efe4;
     color-scheme: light;
   }
   * { box-sizing: border-box; }
@@ -14534,7 +14535,7 @@ function applyTheme() {
   const t = state.prefs.th || "auto";
   const mode = t === "auto" ? (mqLight.matches ? "light" : "dark") : t;
   document.documentElement.dataset.theme = mode;
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = mode === "light" ? "#f5efe3" : mode === "black" ? "#000000" : "#0f171b";
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = mode === "light" ? "#e7e0d2" : mode === "black" ? "#000000" : "#0f171b";
   for (const b of $("themeSeg").children) b.setAttribute("aria-pressed", String(b.dataset.v === t));
 }
 applyTheme();
