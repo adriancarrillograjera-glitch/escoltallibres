@@ -14586,8 +14586,10 @@ if ("mediaSession" in navigator) {
   const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
   set("play", () => { blog("cascos/bloqueo: play"); resumePlay().catch(() => {}); });
   set("pause", () => {
-    // Con la app despierta en silencio, iOS puede creer que «suena» y mandar «pausa» al darle a play
-    if (audio.paused) { blog("cascos/bloqueo: pausa estando en pausa → reanudo"); resumePlay().catch(() => {}); return; }
+    // Con el libro en pausa, el silencio que mantiene la app despierta «suena», y al quitarse los AirPods iOS manda
+    // «pausa». Antes eso reanudaba (apaño de cuando la pantalla de bloqueo enseñaba el estado al revés) y el libro
+    // arrancaba solo por el altavoz. Ahora una pausa estando en pausa no hace nada: solo se reafirma el estado.
+    if (audio.paused) { blog("cascos/bloqueo: pausa estando en pausa → la ignoro" + (keepEl && keepEl.paused && keepOn ? " (el silencio también se paró)" : "")); syncSession(); return; }
     blog("cascos/bloqueo: pausa"); holdSession("cascos/bloqueo"); audio.pause();  // en este orden: ver holdSession
   });
   set("previoustrack", () => $("prev").click()); set("nexttrack", () => $("next").click());
@@ -14846,7 +14848,7 @@ if (KEEP) {
   audio.setAttribute("aria-hidden", "true"); audio.setAttribute("tabindex", "-1"); audio.inert = true;
   audio.style.cssText = "position:fixed;left:0;top:0;width:420px;height:320px;opacity:0;pointer-events:none;z-index:-1;";
 }
-let keepEl = null, keepT = null, keepOn = false;
+let keepEl = null, keepT = null, keepOn = false, keepRetry = 0;
 function setAudioSession() { try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {} }
 setAudioSession();
 function silentWav() {
@@ -14862,8 +14864,18 @@ function holdSession(why) {
     if (!keepEl) {
       keepEl = new Audio(silentWav()); keepEl.loop = true; keepEl.setAttribute("playsinline", "");
       for (const ev of ["playing", "pause", "seeked"]) keepEl.addEventListener(ev, syncSession);  // «seeked»: vuelta del bucle
+      // Si iOS para el silencio por su cuenta (p. ej. al quitarse los AirPods), se vuelve a poner: si no, a los ~30 s
+      // la app se duerme y el play de la pantalla de bloqueo ya no suena. Máximo 3 veces por pausa.
+      keepEl.addEventListener("pause", () => {
+        if (!keepOn || !audio.paused || keepRetry >= 3) return;
+        keepRetry++;
+        setTimeout(() => {
+          if (!keepOn || !audio.paused || !keepEl.paused) return;
+          keepEl.play().then(() => blog("el silencio se paró solo: lo vuelvo a poner")).catch((e) => blog("el silencio se paró solo y no pude volver a ponerlo: " + (e && e.name)));
+        }, 600);
+      });
     }
-    keepOn = true; blog("mantengo la app despierta (" + why + ")");
+    keepOn = true; keepRetry = 0; blog("mantengo la app despierta (" + why + ")");
     keepEl.play().then(syncSession).catch((e) => { keepOn = false; blog("no se pudo mantener despierta: " + (e && e.name)); });
     clearTimeout(keepT); keepT = setTimeout(() => releaseSession("30 min en pausa"), 30 * 60000);
   } catch (e) {}
