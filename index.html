@@ -14810,28 +14810,18 @@ async function reloadAudio(play) {
 function resumePlay() {
   playAsked = Date.now(); errTries = 0;
   if (audio.error && cur) { reloadAudio(true); return Promise.resolve(); }  // el audio ya estaba roto: recargar y sonar
-  let later = 0;
   if (pausedAt) {
     const r = rewindFor(Date.now() - pausedAt); pausedAt = null;
-    if (document.visibilityState === "hidden") later = r;  // pantalla apagada: saltar antes de sonar dejaba el iPhone colgado
-    else { const to = rewindTo(audio.currentTime, r); if (to !== audio.currentTime) audio.currentTime = to; }
+    // Pantalla apagada: el iPhone no aguanta saltos al reanudar (se colgaba, o callaba hasta volver al punto).
+    // En ese caso el retroceso ya se hizo al pausar (pauseRewind) y aquí solo se da play.
+    if (document.visibilityState !== "hidden") { const to = rewindTo(audio.currentTime, r); if (to !== audio.currentTime) audio.currentTime = to; }
   }
-  blog("reanudar" + (later ? ", retroceso " + later + " s cuando suene" : ""));
+  blog("reanudar" + (document.visibilityState === "hidden" ? " (pantalla apagada)" : ""));
   const p = audio.play();
   armWatchdog();
-  if (later) rewindOncePlaying(later);
   // Si el play falla porque el audio ya no sirve (no por falta de permiso), se recarga y suena
   p.catch((e) => { if (cur && !recovering && (!e || (e.name !== "NotAllowedError" && e.name !== "AbortError") || audio.error)) reloadAudio(true); });
   return p;
-}
-/* Con la pantalla apagada el retroceso se hace cuando ya lleva un momento sonando, como si tocaras «-15 s» */
-function rewindOncePlaying(r) {
-  const t0 = audio.currentTime, b = cur && cur.b;
-  audio.addEventListener("playing", () => setTimeout(() => {
-    if (!cur || cur.b !== b || audio.paused || recovering) return;
-    const to = rewindTo(t0, r);
-    if (to < audio.currentTime - 0.5) { blog("retrocedo a " + to.toFixed(1)); audio.currentTime = to; armWatchdog(); }
-  }, 1500), { once: true });
 }
 /* Red de seguridad: si tras darle a play el audio no avanza, se recarga en el mismo punto */
 function armWatchdog() {
@@ -14848,6 +14838,18 @@ audio.addEventListener("play", () => {
   pausedAt = null; setPlaybackState("playing");
   lastTick = performance.now(); update(false);
 });
+/* Pausa con la pantalla apagada (cascos, pantalla de bloqueo): retrocede en ese momento, con el iPhone aún despierto */
+function pauseRewind() {
+  if (document.visibilityState !== "hidden" || !cur || audio.ended || recovering) return;
+  const v = state.prefs.rw; if (v === "0") return;
+  const r = v === "auto" ? 5 : +v, b = cur.b;
+  setTimeout(() => {
+    if (!cur || cur.b !== b || !audio.paused || recovering || document.visibilityState !== "hidden") return;
+    const t = audio.currentTime, to = rewindTo(t, r);
+    if (to < t - 0.5) { blog("pausa con pantalla apagada: retrocedo a " + to.toFixed(1)); audio.currentTime = to; }  // «seeking» borra pausedAt: al reanudar no salta más
+  }, 300);
+}
+audio.addEventListener("pause", pauseRewind);
 audio.addEventListener("pause", () => { clearTimeout(watchdog); setPlaybackState("paused"); tickListen(); lastTick = null; if (!audio.ended && !recovering) pausedAt = Date.now(); update(false); persist(true); });
 audio.addEventListener("ended", () => { tickListen(); lastTick = null; persist(true); });
 // Si el iPhone invalida el audio (memoria, mucho tiempo en segundo plano), se recarga y sigue donde iba
