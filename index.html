@@ -14500,7 +14500,7 @@ function updateMini(force) {
 }
 $("mini").onclick = (e) => { if (e.target.closest("#miniPlay")) return; showPlayer("up"); };
 $("mini").onkeydown = (e) => { if (e.key === "Enter" && e.target.id === "mini") showPlayer("up"); };
-$("miniPlay").onclick = (e) => { e.stopPropagation(); audio.paused ? resumePlay().catch(() => {}) : audio.pause(); };
+$("miniPlay").onclick = (e) => { e.stopPropagation(); if (audio.paused) resumePlay().catch(() => {}); else { audio.pause(); holdSession("botón"); } };
 function startPlayer(b, file, seekTo) {
   persist(true);
   const prevUse = b.last || b.u || 0;
@@ -14583,7 +14583,12 @@ function setPos() {
 }
 if ("mediaSession" in navigator) {
   const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
-  set("play", () => { blog("cascos/bloqueo: play"); resumePlay().catch(() => {}); }); set("pause", () => { blog("cascos/bloqueo: pausa"); audio.pause(); });
+  set("play", () => { blog("cascos/bloqueo: play"); resumePlay().catch(() => {}); });
+  set("pause", () => {
+    // Con la app despierta en silencio, iOS puede creer que «suena» y mandar «pausa» al darle a play
+    if (audio.paused) { blog("cascos/bloqueo: pausa estando en pausa → reanudo"); resumePlay().catch(() => {}); return; }
+    blog("cascos/bloqueo: pausa"); audio.pause(); holdSession("cascos/bloqueo");
+  });
   set("previoustrack", () => $("prev").click()); set("nexttrack", () => $("next").click());
   set("seekbackward", () => $("back30").click()); set("seekforward", () => $("fwd30").click());
   set("seekto", (d) => {
@@ -14622,7 +14627,7 @@ $("barMode").onclick = toggleBarMode; $("pctBtn").onclick = toggleBarMode;
 paintBarMode();
 $("seek").addEventListener("input", () => { dragging = true; const [a, z] = seekRange(); $("tCur").textContent = fmt(($("seek").value / SEEK_MAX) * (z - a), bookMode()); });
 $("seek").addEventListener("change", () => { const [a, z] = seekRange(); audio.currentTime = a + ($("seek").value / SEEK_MAX) * (z - a); dragging = false; persist(true); });
-$("play").onclick = () => (audio.paused ? resumePlay().catch(() => toast("Pulsa de nuevo para reproducir")) : audio.pause());
+$("play").onclick = () => { if (audio.paused) resumePlay().catch(() => toast("Pulsa de nuevo para reproducir")); else { audio.pause(); holdSession("botón"); } };
 const skipS = () => +state.prefs.sk || 30;
 $("back30").onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - skipS()); persist(true); };
 $("fwd30").onclick = () => { audio.currentTime = Math.min((cur && cur.b.duration) || audio.duration || 0, audio.currentTime + skipS()); persist(true); };
@@ -14808,7 +14813,7 @@ async function reloadAudio(play) {
   audio.src = objUrl; audio.load();
 }
 function resumePlay() {
-  playAsked = Date.now(); errTries = 0;
+  playAsked = Date.now(); errTries = 0; setAudioSession();
   if (audio.error && cur) { reloadAudio(true); return Promise.resolve(); }  // el audio ya estaba roto: recargar y sonar
   if (pausedAt) {
     const r = rewindFor(Date.now() - pausedAt); pausedAt = null;
@@ -14823,6 +14828,36 @@ function resumePlay() {
   p.catch((e) => { if (cur && !recovering && (!e || (e.name !== "NotAllowedError" && e.name !== "AbortError") || audio.error)) reloadAudio(true); });
   return p;
 }
+/* iPhone: con el libro en pausa y la pantalla apagada, a los ~30 s iOS duerme la app. Entonces el play de los cascos
+   o de la pantalla de bloqueo ya no suena (la barra avanza en silencio y arranca al abrir la app). Es un fallo conocido
+   de iOS con las apps web. Mientras está en pausa, un audio de silencio en bucle mantiene la app despierta; se apaga
+   al volver a sonar el libro o a los 30 min (para no gastar batería). */
+const KEEP = IS_IOS || /keeptest/.test(location.search);
+let keepEl = null, keepT = null, keepOn = false;
+function setAudioSession() { try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {} }
+setAudioSession();
+function silentWav() {
+  const n = 8000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < 4; i++) b[o + i] = t.charCodeAt(i); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true);
+  b.fill(0x80, 44);  // 1 s de silencio
+  return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+}
+function holdSession(why) {
+  if (!KEEP || !cur || audio.ended) return;
+  try {
+    if (!keepEl) { keepEl = new Audio(silentWav()); keepEl.loop = true; keepEl.setAttribute("playsinline", ""); }
+    keepOn = true; blog("mantengo la app despierta (" + why + ")");
+    keepEl.play().then(() => { setPlaybackState("paused"); setPos(); }).catch((e) => { keepOn = false; blog("no se pudo mantener despierta: " + (e && e.name)); });
+    clearTimeout(keepT); keepT = setTimeout(() => releaseSession("30 min en pausa"), 30 * 60000);
+  } catch (e) {}
+}
+function releaseSession(why) {
+  clearTimeout(keepT); if (!keepOn) return;
+  keepOn = false; try { keepEl.pause(); } catch (e) {}
+  blog("dejo de mantenerla despierta (" + why + ")");
+}
+audio.addEventListener("playing", () => releaseSession("vuelve a sonar"));
 /* Red de seguridad: si tras darle a play el audio no avanza, se recarga en el mismo punto */
 function armWatchdog() {
   clearTimeout(watchdog);
