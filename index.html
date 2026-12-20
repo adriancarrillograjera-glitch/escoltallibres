@@ -14811,7 +14811,7 @@ audio.addEventListener("play", () => {
   if (!stopped) return;
   blog("candado: algo intentó reproducir sin que lo pidieras → lo paro");
   recovering = false; blocking = true; audio.pause(); syncSession();
-  if (!keepOn || !keepEl || keepEl.paused) holdSession("candado");  // que la app siga despierta para tu próximo play
+  if (!keepOn) holdSession("candado");  // si el silencio nunca arrancó. Si iOS lo paró, NO se vuelve a poner (ver holdSession)
 });
 /* Recarga el audio en el mismo punto. Saca el libro otra vez de la copia guardada: tras una pausa larga
    con la pantalla apagada, el iPhone puede haber invalidado el archivo que tenía abierto. */
@@ -14866,7 +14866,7 @@ if (KEEP) {
   audio.setAttribute("aria-hidden", "true"); audio.setAttribute("tabindex", "-1"); audio.inert = true;
   audio.style.cssText = "position:fixed;left:0;top:0;width:420px;height:320px;opacity:0;pointer-events:none;z-index:-1;";
 }
-let keepEl = null, keepT = null, keepOn = false, keepRetry = 0;
+let keepEl = null, keepT = null, keepOn = false;
 function setAudioSession() { try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {} }
 setAudioSession();
 function silentWav() {
@@ -14884,15 +14884,11 @@ function holdSession(why) {
       for (const ev of ["playing", "pause", "seeked"]) keepEl.addEventListener(ev, syncSession);  // «seeked»: vuelta del bucle
       // Registro de lo que le pasa al silencio (para saber por qué a veces la app se duerme)
       for (const ev of ["playing", "pause", "ended", "error"]) keepEl.addEventListener(ev, () => blog("silencio: " + ev));
-      // Si iOS para el silencio por su cuenta, se vuelve a poner EN EL ACTO: con la pausa iOS congela la app en
-      // menos de un segundo, y entonces el play de los cascos se va a otra app (Apple Music, Spotify…). Máx. 3 veces.
-      keepEl.addEventListener("pause", () => {
-        if (!keepOn || !audio.paused || keepRetry >= 3 || Date.now() - playAsked < 2500) return;  // al darle tú a play, WebKit lo para: normal
-        keepRetry++;
-        keepEl.play().then(() => blog("silencio vuelto a poner")).catch((e) => blog("no pude volver a poner el silencio: " + (e && e.name)));
-      });
+      // NO volver a poner el silencio si iOS lo para. Al quitarse el segundo AirPod, iOS lo para al cambiar al
+      // altavoz; volver a ponerlo en ese momento coincidía con que el LIBRO arrancaba solo por el altavoz
+      // (registro del usuario, 20-12-2026, versión 65c359fcf4a3). Antes eso, que alguna vez el play se vaya a otra app.
     }
-    keepOn = true; keepRetry = 0; blog("mantengo la app despierta (" + why + ")");
+    keepOn = true; blog("mantengo la app despierta (" + why + ")");
     keepEl.play().then(syncSession).catch((e) => { keepOn = false; blog("no se pudo mantener despierta: " + (e && e.name)); });
     clearTimeout(keepT); keepT = setTimeout(() => releaseSession("30 min en pausa"), 30 * 60000);
   } catch (e) {}
