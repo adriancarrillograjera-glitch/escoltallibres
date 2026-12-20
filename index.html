@@ -14500,7 +14500,7 @@ function updateMini(force) {
 }
 $("mini").onclick = (e) => { if (e.target.closest("#miniPlay")) return; showPlayer("up"); };
 $("mini").onkeydown = (e) => { if (e.key === "Enter" && e.target.id === "mini") showPlayer("up"); };
-$("miniPlay").onclick = (e) => { e.stopPropagation(); if (audio.paused) resumePlay().catch(() => {}); else { audio.pause(); holdSession("botón"); } };
+$("miniPlay").onclick = (e) => { e.stopPropagation(); if (audio.paused) resumePlay().catch(() => {}); else { holdSession("botón"); audio.pause(); } };
 function startPlayer(b, file, seekTo) {
   persist(true);
   const prevUse = b.last || b.u || 0;
@@ -14587,7 +14587,7 @@ if ("mediaSession" in navigator) {
   set("pause", () => {
     // Con la app despierta en silencio, iOS puede creer que «suena» y mandar «pausa» al darle a play
     if (audio.paused) { blog("cascos/bloqueo: pausa estando en pausa → reanudo"); resumePlay().catch(() => {}); return; }
-    blog("cascos/bloqueo: pausa"); audio.pause(); holdSession("cascos/bloqueo");
+    blog("cascos/bloqueo: pausa"); holdSession("cascos/bloqueo"); audio.pause();  // en este orden: ver holdSession
   });
   set("previoustrack", () => $("prev").click()); set("nexttrack", () => $("next").click());
   set("seekbackward", () => $("back30").click()); set("seekforward", () => $("fwd30").click());
@@ -14627,7 +14627,7 @@ $("barMode").onclick = toggleBarMode; $("pctBtn").onclick = toggleBarMode;
 paintBarMode();
 $("seek").addEventListener("input", () => { dragging = true; const [a, z] = seekRange(); $("tCur").textContent = fmt(($("seek").value / SEEK_MAX) * (z - a), bookMode()); });
 $("seek").addEventListener("change", () => { const [a, z] = seekRange(); audio.currentTime = a + ($("seek").value / SEEK_MAX) * (z - a); dragging = false; persist(true); });
-$("play").onclick = () => { if (audio.paused) resumePlay().catch(() => toast("Pulsa de nuevo para reproducir")); else { audio.pause(); holdSession("botón"); } };
+$("play").onclick = () => { if (audio.paused) resumePlay().catch(() => toast("Pulsa de nuevo para reproducir")); else { holdSession("botón"); audio.pause(); } };
 const skipS = () => +state.prefs.sk || 30;
 $("back30").onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - skipS()); persist(true); };
 $("fwd30").onclick = () => { audio.currentTime = Math.min((cur && cur.b.duration) || audio.duration || 0, audio.currentTime + skipS()); persist(true); };
@@ -14831,7 +14831,10 @@ function resumePlay() {
 /* iPhone: con el libro en pausa y la pantalla apagada, a los ~30 s iOS duerme la app. Entonces el play de los cascos
    o de la pantalla de bloqueo ya no suena (la barra avanza en silencio y arranca al abrir la app). Es un fallo conocido
    de iOS con las apps web. Mientras está en pausa, un audio de silencio en bucle mantiene la app despierta; se apaga
-   al volver a sonar el libro o a los 30 min (para no gastar batería). */
+   al volver a sonar el libro o a los 30 min (para no gastar batería).
+   OJO al orden: la pantalla de bloqueo enseña el audio con el que se interactuó más recientemente (WebKit,
+   desempate por «mostRecentUserInteractionTime»). Por eso primero arranca el silencio y DESPUÉS se pausa el libro:
+   así el libro queda como el último tocado y la pantalla de bloqueo muestra su estado (en pausa), no el del silencio. */
 const KEEP = IS_IOS || /keeptest/.test(location.search);
 let keepEl = null, keepT = null, keepOn = false;
 function setAudioSession() { try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {} }
@@ -14848,7 +14851,7 @@ function holdSession(why) {
   try {
     if (!keepEl) { keepEl = new Audio(silentWav()); keepEl.loop = true; keepEl.setAttribute("playsinline", ""); }
     keepOn = true; blog("mantengo la app despierta (" + why + ")");
-    keepEl.play().then(() => { setPlaybackState("paused"); setPos(); }).catch((e) => { keepOn = false; blog("no se pudo mantener despierta: " + (e && e.name)); });
+    keepEl.play().then(() => setPos()).catch((e) => { keepOn = false; blog("no se pudo mantener despierta: " + (e && e.name)); });
     clearTimeout(keepT); keepT = setTimeout(() => releaseSession("30 min en pausa"), 30 * 60000);
   } catch (e) {}
 }
