@@ -14834,8 +14834,17 @@ function resumePlay() {
    al volver a sonar el libro o a los 30 min (para no gastar batería).
    OJO al orden: la pantalla de bloqueo enseña el audio con el que se interactuó más recientemente (WebKit,
    desempate por «mostRecentUserInteractionTime»). Por eso primero arranca el silencio y DESPUÉS se pausa el libro:
-   así el libro queda como el último tocado y la pantalla de bloqueo muestra su estado (en pausa), no el del silencio. */
+   así el libro queda como el último tocado y la pantalla de bloqueo muestra su estado (en pausa), no el del silencio.
+   Eso solo es el desempate. Antes WebKit prefiere el reproductor que «ocupa sitio de contenido principal»
+   (dibujado en la página, ≥ 400×300; preferMediaControlsForCandidateSessionOverOtherCandidateSession →
+   isLargeEnoughForMainContent). Así que en iPhone el <audio> del libro se dibuja con ese tamaño, pero invisible y sin
+   tocarse (opacidad 0, detrás de todo, inerte), y el silencio no se dibuja: el libro gana siempre la pantalla de bloqueo. */
 const KEEP = IS_IOS || /keeptest/.test(location.search);
+if (KEEP) {
+  audio.controls = true;   // sin «controls», el navegador no dibuja el <audio> (display:none forzado)
+  audio.setAttribute("aria-hidden", "true"); audio.setAttribute("tabindex", "-1"); audio.inert = true;
+  audio.style.cssText = "position:fixed;left:0;top:0;width:420px;height:320px;opacity:0;pointer-events:none;z-index:-1;";
+}
 let keepEl = null, keepT = null, keepOn = false;
 function setAudioSession() { try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {} }
 setAudioSession();
