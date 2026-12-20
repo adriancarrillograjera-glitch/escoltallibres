@@ -14579,7 +14579,8 @@ function setPos() {
   if (!cur || !("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
   const c = chs[curIdx]; if (!c) return;
   const len = Math.max(0.5, c.end - c.start), pos = Math.min(len, Math.max(0, (audio.currentTime || 0) - c.start));
-  try { navigator.mediaSession.setPositionState({ duration: len, playbackRate: audio.playbackRate || 1, position: pos }); } catch (e) {}
+  try { navigator.mediaSession.setPositionState({ duration: len, playbackRate: audio.playbackRate || 1, position: pos }); } catch (e) { blog("barra: error " + (e && e.name)); }
+  if (document.visibilityState === "hidden") blog("barra: " + pos.toFixed(1) + " de " + len.toFixed(0) + " s (cap. " + (curIdx + 1) + (audio.paused ? ", en pausa)" : ", sonando)"));
 }
 if ("mediaSession" in navigator) {
   const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
@@ -14849,20 +14850,34 @@ let keepEl = null, keepT = null, keepOn = false;
 function setAudioSession() { try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {} }
 setAudioSession();
 function silentWav() {
-  const n = 8000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < 4; i++) b[o + i] = t.charCodeAt(i); };
+  const n = 8000 * 60, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < 4; i++) b[o + i] = t.charCodeAt(i); };
   w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true);
-  b.fill(0x80, 44);  // 1 s de silencio
+  b.fill(0x80, 44);  // 1 min de silencio (cada vuelta del bucle WebKit cree que «empieza a sonar»: cuantas menos, mejor)
   return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
 }
 function holdSession(why) {
   if (!KEEP || !cur || audio.ended) return;
   try {
-    if (!keepEl) { keepEl = new Audio(silentWav()); keepEl.loop = true; keepEl.setAttribute("playsinline", ""); }
+    if (!keepEl) {
+      keepEl = new Audio(silentWav()); keepEl.loop = true; keepEl.setAttribute("playsinline", "");
+      for (const ev of ["playing", "pause", "seeked"]) keepEl.addEventListener(ev, syncSession);  // «seeked»: vuelta del bucle
+    }
     keepOn = true; blog("mantengo la app despierta (" + why + ")");
-    keepEl.play().then(() => setPos()).catch((e) => { keepOn = false; blog("no se pudo mantener despierta: " + (e && e.name)); });
+    keepEl.play().then(syncSession).catch((e) => { keepOn = false; blog("no se pudo mantener despierta: " + (e && e.name)); });
     clearTimeout(keepT); keepT = setTimeout(() => releaseSession("30 min en pausa"), 30 * 60000);
   } catch (e) {}
+}
+/* WebKit guarda UN solo estado «sonando/en pausa» para toda la página (navigator.mediaSession), y lo cambia cualquier
+   audio que arranque o pare, también el silencio (MediaSession::willBeginPlayback / willPausePlayback). Con eso la barra
+   de la pantalla de bloqueo se calcula mal (avanza o se queda en un sitio falso). Cada vez que el silencio arranca o
+   para, se vuelve a poner el estado y la posición del LIBRO. */
+function syncSession() {
+  if (!cur) return;
+  const fix = () => { if (!cur) return; const want = audio.paused ? "paused" : "playing"; if (navigator.mediaSession && navigator.mediaSession.playbackState !== want) { blog("corrijo el estado de la pantalla de bloqueo → " + want); setPlaybackState(want); setPos(); } };
+  setPlaybackState(audio.paused ? "paused" : "playing"); setPos();
+  // WebKit aplica el cambio del silencio un instante después (de forma asíncrona): se vuelve a comprobar
+  setTimeout(fix, 100); setTimeout(fix, 400); setTimeout(fix, 1200);
 }
 function releaseSession(why) {
   clearTimeout(keepT); if (!keepOn) return;
