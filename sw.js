@@ -1,6 +1,6 @@
 // EscoltaLlibres: guarda la app en el dispositivo para que funcione sin conexión.
 // La versión cambia sola cada vez que cambia algún archivo, y eso dispara la actualización.
-const VERSION = "c9bfaad971aa";
+const VERSION = "578b2f769cfa";
 const CACHE = "escoltallibres-" + VERSION;
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "icon.svg"];
 

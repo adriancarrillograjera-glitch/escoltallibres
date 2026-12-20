@@ -14840,9 +14840,12 @@ function resumePlay() {
       marca «sonando» (la barra avanza) pero no suena hasta abrir la app. Por eso, en pausa, la app sigue «sonando» silencio
       hasta 30 min (holdSession) y lo apaga al volver a sonar el libro (releaseSession).
    2. DOS SILENCIOS. Al quitarse los AirPods (el iPhone pasa al altavoz), WebKit pausa todo lo que PUEDE sonar, también el
-      silencio (MediaSessionManageriOS::activeAudioRouteDidChange → canProduceAudio). Lo silenciado (muted) no lo pausa.
-      Así que hay dos: uno normal, que mantiene la app despierta, y uno mudo, que sigue «sonando» tras el cambio al
-      altavoz para que al volver a ponerse los AirPods el libro pueda sonar. El mudo no sale en la pantalla de bloqueo.
+      silencio (MediaSessionManageriOS::activeAudioRouteDidChange). La única excepción es el audio de una transmisión
+      (MediaStream: shouldOverridePauseDuringRouteChange). Y sin nada audible sonando, iOS duerme la app: al volver a
+      ponerse los AirPods el libro marca «sonando» pero se atasca hasta abrirla. Un silencio «muted» NO sirve: sobrevive
+      al cambio pero no cuenta como audible (probado en el iPhone, versión c9bfaad971aa). Así que hay dos: el silencio
+      normal (un WAV en bucle) y una transmisión casi muda (oscilador a −100 dB → MediaStream → <audio>), que sigue
+      sonando tras el cambio al altavoz.
    3. NUNCA volver a arrancar el silencio cuando iOS lo para: hacerlo en ese momento llegó a poner el LIBRO a sonar por
       el altavoz (versión 65c359fcf4a3).
    4. CANDADO. Tras una pausa tuya (botón, cascos, un AirPod que se cae, temporizador), el libro no puede sonar con la
@@ -14870,26 +14873,38 @@ function silentWav() {
   b.fill(0x80, 44);  // 1 min (cada vuelta del bucle WebKit cree que «empieza a sonar»: cuantas menos, mejor; > 0,95 s)
   return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
 }
-const wake = { loud: null, mute: null, on: false, timer: null };
-function wakeEl(muted) {
-  const el = new Audio(silentWav()), name = muted ? "silencio mudo" : "silencio";
-  el.loop = true; el.muted = muted; el.setAttribute("playsinline", "");
+const wake = { loud: null, stream: null, on: false, timer: null };
+function wakeEvents(el, name) {
+  el.wakeName = name;
   for (const ev of ["playing", "pause", "seeked"]) el.addEventListener(ev, syncSession);  // «seeked»: vuelta del bucle
   for (const ev of ["playing", "pause", "error"]) el.addEventListener(ev, () => blog(name + ": " + ev));
   return el;
 }
+function wakeStream() {  // transmisión casi muda (regla 2). Si el navegador no puede, se sigue sin ella
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx || !window.MediaStream) return null;
+    const ctx = new Ctx(), dest = ctx.createMediaStreamDestination(), g = ctx.createGain(), o = ctx.createOscillator();
+    o.frequency.value = 30; g.gain.value = 0.00001;  // −100 dB a 30 Hz: inaudible, pero no son ceros (WebKit ignora los ceros)
+    o.connect(g); g.connect(dest); o.start();
+    const el = new Audio(); el.srcObject = dest.stream; el.setAttribute("playsinline", ""); el.ctx = ctx;
+    return wakeEvents(el, "transmisión");
+  } catch (e) { blog("no pude crear la transmisión: " + (e && e.name)); return null; }
+}
 function holdSession(why) {
   if (!KEEP || !cur || audio.ended) return;
-  if (!wake.loud) { wake.loud = wakeEl(false); wake.mute = wakeEl(true); }
+  if (!wake.loud) { wake.loud = wakeEvents(new Audio(silentWav()), "silencio"); wake.loud.loop = true; wake.loud.setAttribute("playsinline", ""); wake.stream = wakeStream(); }
   wake.on = true; blog("mantengo la app despierta (" + why + ")");
-  for (const el of [wake.mute, wake.loud])
-    el.play().then(syncSession).catch((e) => blog("no pude arrancar el " + (el.muted ? "silencio mudo" : "silencio") + ": " + (e && e.name)));
+  if (wake.stream) wake.stream.ctx.resume().catch(() => {});
+  for (const el of [wake.stream, wake.loud]) if (el)
+    el.play().then(syncSession).catch((e) => blog("no pude arrancar " + el.wakeName + ": " + (e && e.name)));
   clearTimeout(wake.timer); wake.timer = setTimeout(() => releaseSession("30 min en pausa"), 30 * 60000);
 }
 function releaseSession(why) {
   clearTimeout(wake.timer); if (!wake.on) return;
   wake.on = false;
-  for (const el of [wake.loud, wake.mute]) { try { el.pause(); } catch (e) {} }
+  for (const el of [wake.loud, wake.stream]) if (el) { try { el.pause(); } catch (e) {} }
+  if (wake.stream) wake.stream.ctx.suspend().catch(() => {});
   blog("dejo de mantenerla despierta (" + why + ")");
 }
 /* WebKit guarda UN solo estado «sonando/en pausa» para toda la página (navigator.mediaSession), y lo cambia cualquier
