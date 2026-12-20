@@ -14500,7 +14500,7 @@ function updateMini(force) {
 }
 $("mini").onclick = (e) => { if (e.target.closest("#miniPlay")) return; showPlayer("up"); };
 $("mini").onkeydown = (e) => { if (e.key === "Enter" && e.target.id === "mini") showPlayer("up"); };
-$("miniPlay").onclick = (e) => { e.stopPropagation(); if (audio.paused) resumePlay().catch(() => {}); else { userStop("botón"); holdSession("botón"); audio.pause(); } };
+$("miniPlay").onclick = (e) => { e.stopPropagation(); if (audio.paused) resumePlay().catch(() => {}); else pauseBook("botón"); };
 function startPlayer(b, file, seekTo) {
   persist(true);
   const prevUse = b.last || b.u || 0;
@@ -14586,14 +14586,13 @@ if ("mediaSession" in navigator) {
   const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
   set("play", () => { blog("cascos/bloqueo: play"); resumePlay().catch(() => {}); });
   set("pause", () => {
-    // Con el libro en pausa, el silencio que mantiene la app despierta «suena», y al quitarse los AirPods iOS manda
-    // «pausa». Antes eso reanudaba (apaño de cuando la pantalla de bloqueo enseñaba el estado al revés) y el libro
-    // arrancaba solo por el altavoz. Ahora una pausa estando en pausa no hace nada: solo se reafirma el estado.
-    // OJO: WebKit también manda esta «pausa» él solo cuando el libro arranca con el silencio sonando (para el silencio
-    // y avisa a toda la página). Si acabas de darle a play, no es tuya: no se pone el candado (si no, tu play se cortaba).
-    if (audio.paused && Date.now() - playAsked < 2500) { blog("pausa interna de WebKit al arrancar → la ignoro"); return; }
-    if (audio.paused) { userStop("cascos/bloqueo"); blog("cascos/bloqueo: pausa estando en pausa → la ignoro" + (keepEl && keepEl.paused && keepOn ? " (el silencio también se paró)" : "")); syncSession(); return; }
-    blog("cascos/bloqueo: pausa"); userStop("cascos/bloqueo"); holdSession("cascos/bloqueo"); audio.pause();  // en este orden: ver holdSession
+    if (!audio.paused) { blog("cascos/bloqueo: pausa"); pauseBook("cascos/bloqueo"); return; }
+    // Ya en pausa: la manda iOS (un AirPod que se cae, el cambio al altavoz) o WebKit (al arrancar el libro con un
+    // silencio sonando). NUNCA reanuda: eso hacía sonar el libro por el altavoz al quitarse los AirPods.
+    const justPlayed = Date.now() - playAsked < 2500;  // la de WebKit al darle tú a play: no es tuya, sin candado
+    blog("cascos/bloqueo: pausa estando en pausa → la ignoro" + (justPlayed ? " (acabas de dar play)" : "") + (wake.on && wake.loud && wake.loud.paused ? " (iOS paró el silencio)" : ""));
+    if (!justPlayed) lock("cascos/bloqueo");
+    syncSession();
   });
   set("previoustrack", () => $("prev").click()); set("nexttrack", () => $("next").click());
   set("seekbackward", () => $("back30").click()); set("seekforward", () => $("fwd30").click());
@@ -14633,7 +14632,7 @@ $("barMode").onclick = toggleBarMode; $("pctBtn").onclick = toggleBarMode;
 paintBarMode();
 $("seek").addEventListener("input", () => { dragging = true; const [a, z] = seekRange(); $("tCur").textContent = fmt(($("seek").value / SEEK_MAX) * (z - a), bookMode()); });
 $("seek").addEventListener("change", () => { const [a, z] = seekRange(); audio.currentTime = a + ($("seek").value / SEEK_MAX) * (z - a); dragging = false; persist(true); });
-$("play").onclick = () => { if (audio.paused) resumePlay().catch(() => toast("Pulsa de nuevo para reproducir")); else { userStop("botón"); holdSession("botón"); audio.pause(); } };
+$("play").onclick = () => { if (audio.paused) resumePlay().catch(() => toast("Pulsa de nuevo para reproducir")); else pauseBook("botón"); };
 const skipS = () => +state.prefs.sk || 30;
 $("back30").onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - skipS()); persist(true); };
 $("fwd30").onclick = () => { audio.currentTime = Math.min((cur && cur.b.duration) || audio.duration || 0, audio.currentTime + skipS()); persist(true); };
@@ -14694,13 +14693,13 @@ $("sleep").onchange = () => {
 };
 audio.addEventListener("timeupdate", () => {
   tickListen(); update(false); persist(false);
-  if (sleepAt && Date.now() >= sleepAt) { userStop("temporizador"); holdSession("temporizador"); audio.pause(); sleepAt = null; $("sleep").value = "0"; updatePills(); }
-  if (sleepEnd !== null && curIdx !== sleepEnd) { userStop("temporizador"); holdSession("temporizador"); audio.pause(); goTo(curIdx, false); sleepEnd = null; $("sleep").value = "0"; updatePills(); }
+  if (sleepAt && Date.now() >= sleepAt) { pauseBook("temporizador"); sleepAt = null; $("sleep").value = "0"; updatePills(); }
+  if (sleepEnd !== null && curIdx !== sleepEnd) { pauseBook("temporizador"); goTo(curIdx, false); sleepEnd = null; $("sleep").value = "0"; updatePills(); }
 });
 /* Registro escondido de reproducción (Ajustes → tocar 5 veces «Versión»): para saber qué pasa con la pantalla apagada */
 const BLOG = (() => { try { return JSON.parse(localStorage.getItem("ebLog") || "[]"); } catch (e) { return []; } })();
 function blog(m) {
-  BLOG.push(new Date().toTimeString().slice(0, 8) + " " + m); while (BLOG.length > 80) BLOG.shift();
+  BLOG.push(new Date().toTimeString().slice(0, 8) + " " + m); while (BLOG.length > 150) BLOG.shift();
   try { localStorage.setItem("ebLog", JSON.stringify(BLOG)); } catch (e) {}
 }
 blog("— app abierta");
@@ -14797,22 +14796,7 @@ audio.addEventListener("seeking", () => { if (!audio.paused) return; pausedAt = 
 /* Reanudar: el retroceso se hace ANTES de darle a play. Saltar mientras el audio arranca
    dejaba el iPhone colgado al reanudar desde los cascos con la pantalla apagada. */
 let watchdog = null, recovering = false, playAsked = 0;
-/* CANDADO (muy importante: se usa para dormir). Tras una pausa tuya (botón, cascos, quitarse un AirPod, temporizador),
-   el libro NO puede volver a sonar con la pantalla apagada hasta que tú le des a play. Si algo lo arranca solo
-   (iOS, una recarga tras un error…), se para al instante: así nunca suena por el altavoz con el AirPod en la almohada. */
-let stopped = false;
-function userStop(why) { stopped = true; blog("candado puesto (" + why + ")"); }
 const wantsPlay = () => !stopped && (wantPlay || Date.now() - playAsked < 20000);  // has pedido play hace poco (cascos, pantalla de bloqueo)
-let blocking = false;
-audio.addEventListener("play", () => {
-  // Con la pantalla encendida y un toque tuyo reciente, el play es tuyo (sin la API de activación: basta la pantalla encendida)
-  const touched = navigator.userActivation ? navigator.userActivation.isActive : true;
-  if (document.visibilityState !== "hidden" && touched) { stopped = false; return; }
-  if (!stopped) return;
-  blog("candado: algo intentó reproducir sin que lo pidieras → lo paro");
-  recovering = false; blocking = true; audio.pause(); syncSession();
-  if (!keepOn) holdSession("candado");  // si el silencio nunca arrancó. Si iOS lo paró, NO se vuelve a poner (ver holdSession)
-});
 /* Recarga el audio en el mismo punto. Saca el libro otra vez de la copia guardada: tras una pausa larga
    con la pantalla apagada, el iPhone puede haber invalidado el archivo que tenía abierto. */
 async function reloadAudio(play) {
@@ -14834,7 +14818,8 @@ async function reloadAudio(play) {
   audio.src = objUrl; audio.load();
 }
 function resumePlay() {
-  stopped = false; blocking = false; playAsked = Date.now(); errTries = 0; setAudioSession();
+  stopped = false; blocking = false;  // tu play abre el candado
+  playAsked = Date.now(); errTries = 0; setAudioSession();
   if (audio.error && cur) { reloadAudio(true); return Promise.resolve(); }  // el audio ya estaba roto: recargar y sonar
   if (pausedAt) {
     const r = rewindFor(Date.now() - pausedAt); pausedAt = null;
@@ -14849,49 +14834,63 @@ function resumePlay() {
   p.catch((e) => { if (cur && !recovering && (!e || (e.name !== "NotAllowedError" && e.name !== "AbortError") || audio.error)) reloadAudio(true); });
   return p;
 }
-/* iPhone: con el libro en pausa y la pantalla apagada, a los ~30 s iOS duerme la app. Entonces el play de los cascos
-   o de la pantalla de bloqueo ya no suena (la barra avanza en silencio y arranca al abrir la app). Es un fallo conocido
-   de iOS con las apps web. Mientras está en pausa, un audio de silencio en bucle mantiene la app despierta; se apaga
-   al volver a sonar el libro o a los 30 min (para no gastar batería).
-   OJO al orden: la pantalla de bloqueo enseña el audio con el que se interactuó más recientemente (WebKit,
-   desempate por «mostRecentUserInteractionTime»). Por eso primero arranca el silencio y DESPUÉS se pausa el libro:
-   así el libro queda como el último tocado y la pantalla de bloqueo muestra su estado (en pausa), no el del silencio.
-   Eso solo es el desempate. Antes WebKit prefiere el reproductor que «ocupa sitio de contenido principal»
-   (dibujado en la página, ≥ 400×300; preferMediaControlsForCandidateSessionOverOtherCandidateSession →
-   isLargeEnoughForMainContent). Así que en iPhone el <audio> del libro se dibuja con ese tamaño, pero invisible y sin
-   tocarse (opacidad 0, detrás de todo, inerte), y el silencio no se dibuja: el libro gana siempre la pantalla de bloqueo. */
+/* ==================== Audio con la pantalla apagada (iPhone) ====================
+   Reglas aprendidas en el iPhone real y en el código de WebKit (diciembre de 2026). No quitar ninguna sin probarlo allí:
+   1. DESPIERTA. Si la app deja de sonar con la pantalla apagada, iOS le quita el audio: el siguiente play de los cascos
+      marca «sonando» (la barra avanza) pero no suena hasta abrir la app. Por eso, en pausa, la app sigue «sonando» silencio
+      hasta 30 min (holdSession) y lo apaga al volver a sonar el libro (releaseSession).
+   2. DOS SILENCIOS. Al quitarse los AirPods (el iPhone pasa al altavoz), WebKit pausa todo lo que PUEDE sonar, también el
+      silencio (MediaSessionManageriOS::activeAudioRouteDidChange → canProduceAudio). Lo silenciado (muted) no lo pausa.
+      Así que hay dos: uno normal, que mantiene la app despierta, y uno mudo, que sigue «sonando» tras el cambio al
+      altavoz para que al volver a ponerse los AirPods el libro pueda sonar. El mudo no sale en la pantalla de bloqueo.
+   3. NUNCA volver a arrancar el silencio cuando iOS lo para: hacerlo en ese momento llegó a poner el LIBRO a sonar por
+      el altavoz (versión 65c359fcf4a3).
+   4. CANDADO. Tras una pausa tuya (botón, cascos, un AirPod que se cae, temporizador), el libro no puede sonar con la
+      pantalla apagada hasta que le des a play. Si algo lo arranca solo, se para al instante. Se usa para dormir.
+      Una «pausa» de los cascos estando ya en pausa nunca reanuda.
+   5. PANTALLA DE BLOQUEO. Enseña el reproductor «grande» (≥ 400×300 dibujado; isLargeEnoughForMainContent) y, si
+      empatan, el último tocado (mostRecentUserInteractionTime). Por eso el <audio> del libro se dibuja con ese tamaño pero
+      invisible, los silencios no se dibujan, y al pausar se arrancan los silencios ANTES de pausar el libro. El estado
+      «sonando/en pausa» es uno para toda la página y lo cambia cualquier audio: syncSession vuelve a poner el del libro.
+   6. Nunca saltar (seek) al reanudar con la pantalla apagada: se cuelga. El retroceso se hace al pausar (pauseRewind).
+   El registro escondido (Ajustes → 5 toques en «Versión») apunta todo esto con la pantalla apagada. */
 const KEEP = IS_IOS || /keeptest/.test(location.search);
 if (KEEP) {
   audio.controls = true;   // sin «controls», el navegador no dibuja el <audio> (display:none forzado)
   audio.setAttribute("aria-hidden", "true"); audio.setAttribute("tabindex", "-1"); audio.inert = true;
   audio.style.cssText = "position:fixed;left:0;top:0;width:420px;height:320px;opacity:0;pointer-events:none;z-index:-1;";
 }
-let keepEl = null, keepT = null, keepOn = false;
 function setAudioSession() { try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {} }
 setAudioSession();
+try { if (navigator.audioSession && "onstatechange" in navigator.audioSession) navigator.audioSession.addEventListener("statechange", () => blog("sesión de audio: " + navigator.audioSession.state)); } catch (e) {}
 function silentWav() {
   const n = 8000 * 60, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < 4; i++) b[o + i] = t.charCodeAt(i); };
   w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true);
-  b.fill(0x80, 44);  // 1 min de silencio (cada vuelta del bucle WebKit cree que «empieza a sonar»: cuantas menos, mejor)
+  b.fill(0x80, 44);  // 1 min (cada vuelta del bucle WebKit cree que «empieza a sonar»: cuantas menos, mejor; > 0,95 s)
   return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+}
+const wake = { loud: null, mute: null, on: false, timer: null };
+function wakeEl(muted) {
+  const el = new Audio(silentWav()), name = muted ? "silencio mudo" : "silencio";
+  el.loop = true; el.muted = muted; el.setAttribute("playsinline", "");
+  for (const ev of ["playing", "pause", "seeked"]) el.addEventListener(ev, syncSession);  // «seeked»: vuelta del bucle
+  for (const ev of ["playing", "pause", "error"]) el.addEventListener(ev, () => blog(name + ": " + ev));
+  return el;
 }
 function holdSession(why) {
   if (!KEEP || !cur || audio.ended) return;
-  try {
-    if (!keepEl) {
-      keepEl = new Audio(silentWav()); keepEl.loop = true; keepEl.setAttribute("playsinline", "");
-      for (const ev of ["playing", "pause", "seeked"]) keepEl.addEventListener(ev, syncSession);  // «seeked»: vuelta del bucle
-      // Registro de lo que le pasa al silencio (para saber por qué a veces la app se duerme)
-      for (const ev of ["playing", "pause", "ended", "error"]) keepEl.addEventListener(ev, () => blog("silencio: " + ev));
-      // NO volver a poner el silencio si iOS lo para. Al quitarse el segundo AirPod, iOS lo para al cambiar al
-      // altavoz; volver a ponerlo en ese momento coincidía con que el LIBRO arrancaba solo por el altavoz
-      // (registro del usuario, 20-12-2026, versión 65c359fcf4a3). Antes eso, que alguna vez el play se vaya a otra app.
-    }
-    keepOn = true; blog("mantengo la app despierta (" + why + ")");
-    keepEl.play().then(syncSession).catch((e) => { keepOn = false; blog("no se pudo mantener despierta: " + (e && e.name)); });
-    clearTimeout(keepT); keepT = setTimeout(() => releaseSession("30 min en pausa"), 30 * 60000);
-  } catch (e) {}
+  if (!wake.loud) { wake.loud = wakeEl(false); wake.mute = wakeEl(true); }
+  wake.on = true; blog("mantengo la app despierta (" + why + ")");
+  for (const el of [wake.mute, wake.loud])
+    el.play().then(syncSession).catch((e) => blog("no pude arrancar el " + (el.muted ? "silencio mudo" : "silencio") + ": " + (e && e.name)));
+  clearTimeout(wake.timer); wake.timer = setTimeout(() => releaseSession("30 min en pausa"), 30 * 60000);
+}
+function releaseSession(why) {
+  clearTimeout(wake.timer); if (!wake.on) return;
+  wake.on = false;
+  for (const el of [wake.loud, wake.mute]) { try { el.pause(); } catch (e) {} }
+  blog("dejo de mantenerla despierta (" + why + ")");
 }
 /* WebKit guarda UN solo estado «sonando/en pausa» para toda la página (navigator.mediaSession), y lo cambia cualquier
    audio que arranque o pare, también el silencio (MediaSession::willBeginPlayback / willPausePlayback). Con eso la barra
@@ -14904,12 +14903,20 @@ function syncSession() {
   // WebKit aplica el cambio del silencio un instante después (de forma asíncrona): se vuelve a comprobar
   setTimeout(fix, 100); setTimeout(fix, 400); setTimeout(fix, 1200);
 }
-function releaseSession(why) {
-  clearTimeout(keepT); if (!keepOn) return;
-  keepOn = false; try { keepEl.pause(); } catch (e) {}
-  blog("dejo de mantenerla despierta (" + why + ")");
-}
-audio.addEventListener("playing", () => { if (!blocking && !audio.paused) releaseSession("vuelve a sonar"); });  // si el candado lo acaba de parar, el silencio sigue
+let stopped = false, blocking = false;  // candado (regla 4); «blocking»: el candado está parando un play
+function lock(why) { stopped = true; blog("candado puesto (" + why + ")"); }
+// Toda pausa tuya pasa por aquí. En este orden: silencios primero, libro después (regla 5)
+function pauseBook(why) { lock(why); holdSession(why); audio.pause(); }
+audio.addEventListener("play", () => {
+  // Con la pantalla encendida y un toque tuyo reciente, el play es tuyo (sin la API de activación: basta la pantalla encendida)
+  const touched = navigator.userActivation ? navigator.userActivation.isActive : true;
+  if (document.visibilityState !== "hidden" && touched) { stopped = false; return; }
+  if (!stopped) return;
+  blog("candado: algo intentó reproducir sin que lo pidieras → lo paro");
+  recovering = false; blocking = true; audio.pause(); syncSession();
+  if (!wake.on) holdSession("candado");  // solo si los silencios no estaban puestos (regla 3)
+});
+audio.addEventListener("playing", () => { if (!blocking && !audio.paused) releaseSession("vuelve a sonar"); });
 /* Red de seguridad: si tras darle a play el audio no avanza, se recarga en el mismo punto */
 function armWatchdog() {
   clearTimeout(watchdog);
@@ -14936,8 +14943,7 @@ function pauseRewind() {
     if (to < t - 0.5) { blog("pausa con pantalla apagada: retrocedo a " + to.toFixed(1)); audio.currentTime = to; }  // «seeking» borra pausedAt: al reanudar no salta más
   }, 300);
 }
-audio.addEventListener("pause", pauseRewind);
-audio.addEventListener("pause", () => { blocking = false; });  // la pausa del candado ya llegó
+audio.addEventListener("pause", () => { pauseRewind(); blocking = false; });  // en este orden: pauseRewind mira «blocking»
 audio.addEventListener("pause", () => { clearTimeout(watchdog); setPlaybackState("paused"); tickListen(); lastTick = null; if (!audio.ended && !recovering) pausedAt = Date.now(); update(false); persist(true); });
 audio.addEventListener("ended", () => { tickListen(); lastTick = null; persist(true); });
 // Si el iPhone invalida el audio (memoria, mucho tiempo en segundo plano), se recarga y sigue donde iba
