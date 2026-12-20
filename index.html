@@ -14769,14 +14769,38 @@ $("rewind").onchange = () => { state.prefs.rw = $("rewind").value; save(); };
 audio.addEventListener("seeking", () => { if (!audio.paused) return; pausedAt = null; });
 /* Reanudar: el retroceso se hace ANTES de darle a play. Saltar mientras el audio arranca
    dejaba el iPhone colgado al reanudar desde los cascos con la pantalla apagada. */
-let watchdog = null, recovering = false;
+let watchdog = null, recovering = false, playAsked = 0;
+const wantsPlay = () => wantPlay || Date.now() - playAsked < 20000;  // has pedido play hace poco (cascos, pantalla de bloqueo)
+/* Recarga el audio en el mismo punto. Saca el libro otra vez de la copia guardada: tras una pausa larga
+   con la pantalla apagada, el iPhone puede haber invalidado el archivo que tenía abierto. */
+async function reloadAudio(play) {
+  if (!cur) return;
+  recovering = true;
+  const b = cur.b, t = audio.currentTime > 0 ? audio.currentTime : (lastGood || b.pos || 0), rate = b.rate || 1;
+  let f = null; try { f = await within(loadCopy(b.id), 5000); } catch (e) {}
+  if (!cur || cur.b !== b) { recovering = false; return; }
+  f = f || cur.file; cur.file = f;
+  if (objUrl) URL.revokeObjectURL(objUrl);
+  const typ = audioType(f);
+  objUrl = URL.createObjectURL(f.type === typ ? f : new Blob([f], { type: typ }));
+  audio.addEventListener("loadedmetadata", () => {
+    audio.currentTime = t; audio.playbackRate = rate;
+    (play ? audio.play() : Promise.resolve()).catch(() => {}).finally(() => { recovering = false; });
+  }, { once: true });
+  setTimeout(() => { recovering = false; }, 15000);
+  audio.src = objUrl; audio.load();
+}
 function resumePlay() {
+  playAsked = Date.now(); errTries = 0;
+  if (audio.error && cur) { reloadAudio(true); return Promise.resolve(); }  // el audio ya estaba roto: recargar y sonar
   if (pausedAt) {
     const r = rewindFor(Date.now() - pausedAt); pausedAt = null;
     const to = rewindTo(audio.currentTime, r); if (to !== audio.currentTime) audio.currentTime = to;
   }
   const p = audio.play();
   armWatchdog();
+  // Si el play falla porque el audio ya no sirve (no por falta de permiso), se recarga y suena
+  p.catch((e) => { if (cur && !recovering && (!e || (e.name !== "NotAllowedError" && e.name !== "AbortError") || audio.error)) reloadAudio(true); });
   return p;
 }
 /* Red de seguridad: si tras darle a play el audio no avanza, se recarga en el mismo punto */
@@ -14786,14 +14810,7 @@ function armWatchdog() {
   watchdog = setTimeout(() => {
     if (!cur || !audio.src || audio.paused || recovering) return;
     if (audio.currentTime - t0 > 0.3) return;
-    recovering = true;
-    const t = audio.currentTime, src = audio.src, rate = audio.playbackRate;
-    audio.addEventListener("loadedmetadata", () => {
-      audio.currentTime = t; audio.playbackRate = rate;
-      audio.play().catch(() => {}).finally(() => { recovering = false; });
-    }, { once: true });
-    setTimeout(() => { recovering = false; }, 15000);
-    audio.src = src; audio.load();
+    reloadAudio(true);
   }, 4000);
 }
 function setPlaybackState(st) { try { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = st; } catch (e) {} }
@@ -14810,19 +14827,7 @@ audio.addEventListener("playing", () => { errTries = 0; wantPlay = true; });
 audio.addEventListener("pause", () => { if (!recovering) wantPlay = false; });
 audio.addEventListener("error", () => {
   if (!cur) return;
-  if (cur.file && errTries < 2) {
-    errTries++; recovering = true;
-    const t = lastGood || cur.b.pos || 0, resume = wantPlay, rate = cur.b.rate || 1;
-    if (objUrl) URL.revokeObjectURL(objUrl);
-    const typ = audioType(cur.file);
-    objUrl = URL.createObjectURL(cur.file.type === typ ? cur.file : new Blob([cur.file], { type: typ }));
-    audio.addEventListener("loadedmetadata", () => {
-      audio.currentTime = t; audio.playbackRate = rate;
-      (resume ? audio.play() : Promise.resolve()).catch(() => {}).finally(() => { recovering = false; });
-    }, { once: true });
-    setTimeout(() => { recovering = false; }, 15000);
-    audio.src = objUrl; audio.load(); return;
-  }
+  if (cur.file && errTries < 2) { errTries++; reloadAudio(wantsPlay()); return; }  // antes no volvía a sonar si estaba en pausa
   toast("Este navegador no puede reproducir este archivo.");
 });
 // Atasco a mitad de escucha (no solo al reanudar): el vigilante recarga si el tiempo deja de avanzar
