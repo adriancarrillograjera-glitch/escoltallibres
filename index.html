@@ -15381,7 +15381,7 @@ function updateBackupNote() {
 }
 $("pasteBtn").onclick = async () => {
   $("pasteBox").classList.remove("hidden"); $("pasteArea").value = "";
-  try { const t = await navigator.clipboard.readText(); if (t && /^ABL[12]:/.test(t.trim())) { $("pasteArea").value = t.trim(); importText(t); return; } } catch (e) {}
+  try { const t = NAT ? await NAT.call("clip") : await navigator.clipboard.readText(); if (t && /^ABL[12]:/.test(t.trim())) { $("pasteArea").value = t.trim(); importText(t); return; } } catch (e) {}
   $("pasteArea").focus();
 };
 $("pasteGo").onclick = () => importText($("pasteArea").value);
