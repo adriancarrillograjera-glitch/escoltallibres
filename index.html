@@ -13650,7 +13650,7 @@ async function addFiles(items) {
     const b = state.books[id] || newBook(id);
     Object.assign(b, { name: file.name, size: file.size, title: b.ct ? b.title : m.title, author: b.ca ? b.author : (m.author || b.author || ""), duration: m.duration || b.duration || 0, chapters: m.chapters.length ? m.chapters : (b.chapters || []) });
     delete b.pending;
-    if (!b.u) b.u = Date.now();
+    if (!b.u) b.u = 1000;  // sin empezar: cualquier progreso de una copia o de otro dispositivo le gana, y él no pisa ninguno
     state.books[id] = b; delete state.removed[id];
     b.ot = m.title;
     const cv = await shrinkCover(m.coverBlob); if (cv) { if (b.cc) setOrigCover(id, cv); else setCover(id, cv); }
@@ -15102,10 +15102,11 @@ function merge(obj) {
     const U = u * 1000; let loc = state.books[id];
     if (!loc) {
       if ((state.removed[id] || 0) >= U) continue;
-      loc = state.books[id] = Object.assign(newBook(id), { name, size: +id.slice(1) || 0, title, author, duration: dur, chapters: [], pos, rate, u: U, last: U, pending: true, fin: fin * 1000, finU: finU * 1000 });
+      loc = state.books[id] = Object.assign(newBook(id), { name, size: +id.slice(1) || 0, title, author, duration: dur, chapters: [], pos, rate, u: U, last: pos || fin ? U : 0, pending: true, fin: fin * 1000, finU: finU * 1000 });
       delete state.removed[id]; res.added++; continue;
     }
-    if (U > (loc.u || 0) + 1000) {
+    const fresh = !loc.pos && !loc.last && !loc.fin && pos > 0;  // aquí está sin empezar: vale el progreso que llega, aunque sea anterior
+    if (fresh || U > (loc.u || 0) + 1000) {
       loc.pos = pos; loc.rate = rate; loc.u = U; loc.last = Math.max(loc.last || 0, U); res.updated++;
       if (cur && cur.b === loc && audio.paused) { audio.currentTime = pos; $("rate").value = String(rate); audio.playbackRate = rate; update(true); }
     }
