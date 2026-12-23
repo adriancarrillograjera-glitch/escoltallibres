@@ -94,7 +94,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   #viewBtn.on { background: var(--accent); color: var(--accent-ink); }
   body:not(.tab-books) #viewBtn, body.in-col #viewBtn, body.in-col #addBtn, body:not(.in-col) #colMore, body.col-none #colMore { display: none; }
   body.in-cols .brand .logo { display: none; }
-  #colBack { margin-top: -2px; }
+  #colBack, #colMore { margin-top: -2px; }  /* dentro de una colección, a la altura de la flecha */
   .card.col { background: linear-gradient(160deg, #1b2d35, #131f25); border-color: rgba(255, 255, 255, .09); box-shadow: 0 8px 22px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .13); isolation: isolate; }
   :root[data-theme="black"] .card.col { background: linear-gradient(160deg, #12191c, #090c0e); }
   :root[data-theme="light"] .card.col { background: var(--glass); border-color: var(--glass-line); box-shadow: 0 10px 26px var(--glass-sh), inset 0 1px 0 var(--glass-hi); }
@@ -426,7 +426,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
     gap: 2px; color: var(--text); font-size: 10.5px; font-weight: 600; padding: 0 4px; opacity: .82; transition: background .2s, color .2s; }
   .tabgroup button svg { width: 24px; height: 24px; }
   .tabgroup button[aria-selected="true"] { color: var(--accent); opacity: 1; }
-  .addbtn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); padding: 0; flex: none; align-self: flex-start; margin-top: -2px; }
+  .addbtn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); padding: 0; flex: none; align-self: flex-start; margin-top: 5px; }  /* centrado con el título y la línea de colores juntos */
   .addbtn svg { width: 22px; height: 22px; }
   body:not(.tab-books) #addBtn, body:not(.tab-favs) #favInfo { display: none; }
   /* Ayuda de Favoritos: cada fila es un botón y, a su lado, lo que va sonando */
