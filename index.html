@@ -217,7 +217,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   ol.chs li:has(> .rowbtns) { grid-template-columns: 44px 1fr auto auto; }
   .fav { width: 44px; height: 40px; margin: -8px -10px -8px 0; padding: 0; justify-self: end; background: none; border: none; display: grid; place-items: center; color: var(--muted); }
   .fav svg { width: 20px; height: 20px; opacity: .6; }
-  .fav.on { color: var(--accent); }
+  .fav.on { color: var(--b-gold); }
   .fav.on svg, #favPill.on svg { fill: currentColor; opacity: 1; }
   .fav.q svg { opacity: .75; }
   .rowbtns { display: flex; justify-self: end; margin-right: -8px; }
@@ -230,7 +230,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .favhead h3 { flex: 1; min-width: 0; margin: 0 !important; }
   .favhead button { width: 42px; height: 38px; padding: 0; display: grid; place-items: center; background: none; border: none; border-radius: 999px; color: var(--muted); }
   .favhead button.on { background: var(--fc); color: var(--fc-ink); }
-  /* Cada libro con su color, como los lomos de Ajustes: lo llevan el borde, las estrellas y el modo marcado */
+  /* Cada libro con su color, como los lomos de Ajustes: lo llevan el borde y el modo marcado; las estrellas, siempre amarillas */
   #favList .group { --fc-ink: #1a1405; }
   #favList .group:nth-child(4n+2) { --fc: var(--b-coral); }
   #favList .group:nth-child(4n+3) { --fc: var(--b-sage); }
@@ -242,7 +242,6 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   [data-theme="light"] #favList .group:nth-child(4n) { --fc: #96401f; }
   [data-theme="light"] #favList .group:nth-child(4n+1) { --fc: #855800; }
   #favList .group .items { border-left: 4px solid var(--fc); }
-  #favList .fav.on { color: var(--fc); }
   body.no-marks .now .pills #qPill { grid-column: 1 / -1; justify-self: center; max-width: 100%; }
   #qList li { align-items: center; }
   #favList li { align-items: center; }
