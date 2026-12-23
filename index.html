@@ -78,17 +78,17 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .card:hover { border-color: var(--muted); }
   .card .cv { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: var(--panel2); }
   .card .ph { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 14px; text-align: center; background: linear-gradient(160deg, var(--ph1), var(--ph2)); color: var(--muted); font-weight: 600; }
-  .card.fin .cv, .card.fin .ph { opacity: .55; }
-  .card .body { padding: 10px 12px 12px; flex: 1; display: flex; flex-direction: column; }
-  .card .st.saved { margin-top: auto; padding-top: 8px; }
-  .card .t { font-weight: 650; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .card .a { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .card .bar { height: 4px; background: var(--panel2); border-radius: 2px; margin-top: 9px; overflow: hidden; }
-  .card .bar > div { height: 100%; background: var(--accent); }
-  .card .st { font-size: 12px; color: var(--muted); margin-top: 6px; }
-  .card .badge { position: absolute; top: 8px; left: 8px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 6px; }
-  .card .badge.done { background: var(--ok); color: var(--ok-ink); }
-  .card .more { position: absolute; top: 6px; right: 6px; background: rgba(var(--bg-rgb), .78); border: none; border-radius: 8px; padding: 2px 9px; font-size: 17px; line-height: 1.3; }
+  .card .art { position: relative; color: #fff; }
+  .card .t { flex: 1; padding: 9px 12px 10px; }
+  .card .t > span { font-weight: 650; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .bar { height: 4px; background: var(--panel2); overflow: hidden; }
+  .card .bar > div { height: 100%; min-width: 14px; background: var(--accent); }
+  .card .pc { position: absolute; right: 8px; bottom: 8px; min-width: 26px; height: 22px; padding: 0 7px; border-radius: 999px; display: grid; place-items: center; background: rgba(var(--bg-rgb), .58); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); color: var(--text); font-size: 12px; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums; }
+  .card .pc.done { background: var(--b-sage); color: #10211a; padding: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .card .pc svg { width: 14px; height: 14px; }
+  .card .dl { position: absolute; left: 8px; bottom: 8px; width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: rgba(var(--bg-rgb), .58); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); color: var(--text); }
+  .card .dl svg { display: block; width: 100%; height: 100%; }
+  .card .more { position: absolute; top: 0; right: 0; background: none; border: none; color: #fff; }
   .empty { border: 1px dashed var(--line); border-radius: 14px; padding: 32px 20px; text-align: center; }
   .empty p { margin: 6px 0; }
   .foot { margin-top: 22px; font-size: 12px; color: var(--muted); }
@@ -233,9 +233,8 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .pill.on { color: var(--accent); border-color: var(--accent); }
   .pill.on svg { color: var(--accent); }
   button.icon svg { width: 18px; height: 18px; display: block; }
-  .card .more { display: grid; place-items: center; width: 30px; height: 30px; padding: 0 !important; border-radius: 50% !important; }
-  .card .more svg { width: 18px; height: 18px; }
-  .card .st svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; }
+  .card .more { display: grid; place-items: center; width: 44px; height: 40px; padding: 0 !important; }
+  .card .more svg { width: 20px; height: 20px; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px rgba(0, 0, 0, .85)); }
   /* Menú inferior al estilo iOS */
   .sheetbg { position: fixed; inset: 0; z-index: 35; background: rgba(0, 0, 0, .42); display: flex; align-items: flex-end; justify-content: center; padding: 0 10px calc(var(--sab) + 10px); }
   .asheet { width: min(100%, 480px); }
@@ -463,9 +462,8 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .spines i:nth-child(5) { flex-grow: 26; background: var(--b-cream); }
   .chips button[aria-pressed="true"] { background: var(--b-cream); color: #1f2a2e; border-color: var(--b-cream); }
   .card .bar > div { background: linear-gradient(90deg, var(--b-coral), var(--b-gold)); }
-  .card .badge { background: var(--accent); color: var(--accent-ink); }
   .card.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 8px 24px rgba(224, 176, 79, .14); }
-  .card .badge.done { background: var(--b-sage); color: #10211a; }
+  .card.fin .bar > div { background: var(--b-sage); }
   .card .ph { color: var(--b-cream); }
   .ghead { border-left: 5px solid var(--spine, var(--b-gold)); }
   .setgroup h3::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; vertical-align: 1px; background: var(--spine, var(--b-gold)); }
@@ -14027,6 +14025,7 @@ async function saveCopy(b, file) {
       const meta = Object.assign({}, m, { got: i + 1 });
       await idb.run(["a", "am"], "readwrite", (t) => { t.objectStore("a").put(new Blob([buf]), [b.id, i]); t.objectStore("am").put(meta, b.id); });
       m = meta; stored.set(b.id, m);
+      const ring = document.querySelector(".card .ring .go"); if (ring) ring.setAttribute("stroke-dasharray", copyPct(b.id) + " 100");
       copyBar(Tr`Guardando «${name}» en la app… ${Math.floor((m.got / m.n) * 100)} % · puedes seguir escuchando`);
     }
     const f = await loadCopy(b.id); if (!f) throw new Error("La copia guardada no coincide con el archivo.");
@@ -14177,6 +14176,14 @@ $("filterBtn").onclick = async () => {
   if (v === null) return;
   filter = v; renderLibrary();
 };
+/* Marca sobre la portada: anillo mientras se guarda, aviso si falta el archivo, flecha si está guardado en la app */
+const copyPct = (id) => { const m = stored.get(id); return m ? Math.floor(m.got / m.n * 100) : 0; };
+function cardMark(b) {
+  const svg = (cls, inner) => `<span class="dl ${cls}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg></span>`;
+  if (copying && copying.id === b.id) return svg("ring", `<circle cx="12" cy="12" r="8.5" opacity=".35"/><circle class="go" cx="12" cy="12" r="8.5" pathLength="100" stroke-linecap="butt" stroke-dasharray="${copyPct(b.id)} 100" transform="rotate(-90 12 12)"/>`);
+  if (b.pending) return svg("miss", '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.2M12 16.4v.01"/>');
+  return hasCopy(b.id) ? svg("saved", '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>') : "";
+}
 function renderLibrary() {
   const all = Object.values(state.books).sort((a, b) => (b.last || b.added || 0) - (a.last || a.added || 0));
   const counts = { all: all.length, on: 0, new: 0, fin: 0 }; all.forEach((b) => counts[status(b)]++);
@@ -14199,21 +14206,20 @@ function renderLibrary() {
     const card = document.createElement("div"); card.className = "card" + (b.fin ? " fin" : "") + (b.id === lastId && !b.fin ? " current" : ""); card.tabIndex = 0; card.setAttribute("role", "button");
     const cv = getCover(b.id);
     const frac = b.fin ? 1 : b.duration ? Math.min(1, (b.pos || 0) / b.duration) : 0;
-    let st;
+    let st;  // no se ve en la tarjeta: lo dice el lector de pantalla
     if (copying && copying.id === b.id) st = Tr`Guardando en la app… ${Math.floor(((stored.get(b.id) || {}).got || 0) / ((stored.get(b.id) || {}).n || 1) * 100)} %`;
-    else if (b.pending) st = "Falta su archivo en este dispositivo";
+    else if (b.pending) st = tr("Falta su archivo en este dispositivo");
     else if (b.fin) st = Tr`Terminado el ${dateTxt(b.fin)}`;
-    else if (!b.pos || b.pos <= 5) st = "Sin empezar";
+    else if (!b.pos || b.pos <= 5) st = tr("Sin empezar");
     else st = `${chapterName(b, b.pos) || fmt(b.pos, true)}${b.duration ? " · " + Tr`quedan ${leftTxt(b.duration - b.pos, b.rate)}` : ""}`;
-    card.innerHTML = Tr`${cv ? '<img class="cv" alt="">' : '<div class="ph"></div>'}
-      ${b.fin ? '<span class="badge done">Terminado</span>' : b.id === lastId ? '<span class="badge">Leyendo</span>' : ""}
+    const started = !b.fin && b.duration && b.pos > 5, pct = Math.min(99, Math.max(1, Math.floor(frac * 100)));
+    card.innerHTML = `<div class="art">${cv ? '<img class="cv" alt="">' : '<div class="ph"></div>'}
       <button class="more" aria-label="Opciones de este libro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="18.5" cy="12" r="1.9" fill="currentColor"/></svg></button>
-      <div class="body"><div class="t"></div><div class="a"></div>
-      <div class="bar"><div style="width:${(frac * 100).toFixed(1)}%"></div></div><div class="st"></div>${hasCopy(b.id) ? '<div class="st saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Guardado en la app</div>' : ""}</div>`;
+      ${cardMark(b)}${b.fin ? '<span class="pc done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg></span>' : started ? `<span class="pc">${pct} %</span>` : ""}</div>
+      <div class="t"><span></span></div><div class="bar">${b.fin || started ? `<div style="width:${(frac * 100).toFixed(1)}%"></div>` : ""}</div>`;
     if (cv) card.querySelector(".cv").src = cv; else card.querySelector(".ph").textContent = b.title;
-    card.querySelector(".t").textContent = b.title; card.querySelector(".a").textContent = b.author || "";
-    card.querySelector(".st").textContent = st;
-    card.setAttribute("aria-label", `${b.title}. ${st}`);
+    card.querySelector(".t > span").textContent = b.title;
+    card.setAttribute("aria-label", [b.title, b.author, started ? pct + " %" : "", st, hasCopy(b.id) ? tr("Guardado en la app") : ""].filter(Boolean).join(". "));
     card.onclick = (e) => { if (e.target.closest(".more")) return; openBook(b.id); };
     card.onkeydown = (e) => { if (e.key === "Enter" && e.target === card) openBook(b.id); };
     card.querySelector(".more").onclick = () => bookMenu(b.id);
