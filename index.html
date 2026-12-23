@@ -224,12 +224,25 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .rowbtns .fav { width: 38px; margin: -8px 0; }
   .favbar { display: flex; gap: 10px; margin-bottom: 6px; }
   .favbar button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 999px; font-weight: 650; background: var(--panel2); border: 1px solid var(--line); color: var(--text); }
-  .favbar button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .favbar button.primary { background: var(--b-cream); border-color: var(--b-cream); color: #1f2a2e; }
   .favbar svg, .favhead svg { width: 19px; height: 19px; flex: none; }
   .favhead { display: flex; align-items: center; gap: 4px; margin: 18px 0 8px; }
   .favhead h3 { flex: 1; min-width: 0; margin: 0 !important; }
   .favhead button { width: 42px; height: 38px; padding: 0; display: grid; place-items: center; background: none; border: none; border-radius: 999px; color: var(--muted); }
-  .favhead button.on { background: var(--accent); color: var(--accent-ink); }
+  .favhead button.on { background: var(--fc); color: var(--fc-ink); }
+  /* Cada libro con su color, como los lomos de Ajustes: lo llevan el borde, las estrellas y el modo marcado */
+  #favList .group { --fc-ink: #1a1405; }
+  #favList .group:nth-child(4n+2) { --fc: var(--b-coral); }
+  #favList .group:nth-child(4n+3) { --fc: var(--b-sage); }
+  #favList .group:nth-child(4n) { --fc: var(--b-rust); }
+  #favList .group:nth-child(4n+1) { --fc: var(--b-gold); }
+  [data-theme="light"] #favList .group { --fc-ink: #fff; }
+  [data-theme="light"] #favList .group:nth-child(4n+2) { --fc: #b8502f; }
+  [data-theme="light"] #favList .group:nth-child(4n+3) { --fc: #4a7a5d; }
+  [data-theme="light"] #favList .group:nth-child(4n) { --fc: #96401f; }
+  [data-theme="light"] #favList .group:nth-child(4n+1) { --fc: #855800; }
+  #favList .group .items { border-left: 4px solid var(--fc); }
+  #favList .fav.on { color: var(--fc); }
   .favhint { margin: -2px 0 8px; font-size: 13px; color: var(--muted); }
   body.no-marks .now .pills #qPill { grid-column: 1 / -1; justify-self: center; max-width: 100%; }
   #qList li { align-items: center; }
