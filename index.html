@@ -13159,7 +13159,91 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const audio = $("audio");
+/* ---------- App de Android (APK, carpeta _android) ----------
+   La APK muestra esta misma web y le presta «EBNative». Aquí se imitan con él las carpetas y archivos de Chrome
+   (showDirectoryPicker, getFile, slice…), así el resto del código es el mismo en todas partes. El permiso de la
+   carpeta lo guarda Android para siempre. Fuera de la APK, NAT es null y nada de esto actúa. */
+const NAT = window.EBNative ? (() => {
+  const N = window.EBNative, wait = new Map(); let n = 0;
+  window.__ebn = (id, v) => { const f = wait.get(id); wait.delete(id); if (f) f(v); };
+  return { version: N.version(), call: (what, arg = "") => new Promise((res) => { wait.set(++n, res); N.call(n, what, arg); }) };
+})() : null;
+class NatFile {  // hace de File: los datos se piden a trozos a la app, sin cargar el libro en memoria
+  constructor(i, from = 0, to = i.size) { this.i = i; this.from = from; this.size = to - from; this.name = i.name; this.type = i.type; this.lastModified = i.time; }
+  url(type) { return "https://appassets.androidplatform.net/libro?u=" + encodeURIComponent(this.i.uri) + "&t=" + encodeURIComponent(type || this.type || ""); }
+  slice(a = 0, b = this.size) { const c = (x) => this.from + Math.max(0, Math.min(this.size, x < 0 ? this.size + x : x)), s = c(a); return new NatFile(this.i, s, Math.max(s, c(b))); }
+  async arrayBuffer() {
+    if (!this.size) return new ArrayBuffer(0);
+    const r = await fetch(this.url() + "&s=" + this.from + "&e=" + (this.from + this.size));
+    if (!r.ok) throw new Error("No se puede leer el archivo (" + r.status + ")");
+    return r.arrayBuffer();
+  }
+}
+class NatHandle {  // hace de FileSystemFileHandle y FileSystemDirectoryHandle
+  constructor(kind, i) { this.kind = kind; this.i = i; this.name = i.name; }
+  // El permiso no caduca. Si se perdió (móvil nuevo), listar falla y la app pide volver a elegir la carpeta
+  async queryPermission() { return "granted"; }
+  async requestPermission() { return "granted"; }
+  async getFile() { const i = await NAT.call("stat", this.i.uri); if (!i) throw new Error("El archivo ya no está"); return new NatFile(i); }
+  async *values() {  // la app ya recorre las subcarpetas
+    const l = await NAT.call("list", this.i.uri); if (!l) throw new Error("La carpeta ya no está");
+    for (const i of l) { const h = new NatHandle("file", i); h.getFile = async () => new NatFile(i); yield h; }
+  }
+}
+if (NAT) {
+  const abort = () => new DOMException("Cancelado", "AbortError");
+  window.showDirectoryPicker = async () => { const i = await NAT.call("pickFolder"); if (!i) throw abort(); return new NatHandle("directory", i); };
+  window.showOpenFilePicker = async (o) => { const l = await NAT.call("pickFiles", o && o.multiple ? "multiple" : ""); if (!l) throw abort(); return l.map((i) => new NatHandle("file", i)); };
+}
+/* Dirección para reproducir un archivo */
+const fileUrl = (f, type) => f instanceof NatFile ? f.url(type) : URL.createObjectURL(!type || f.type === type ? f : new Blob([f], { type }));
+/* Hace de <audio>, pero quien suena es el reproductor nativo (Playback.kt), que sigue con la pantalla apagada.
+   Cada noticia de Android trae el estado entero; se descartan las anteriores a la última orden («seq»). */
+class NatAudio extends EventTarget {
+  constructor() {
+    super();
+    Object.assign(this, { style: {}, _src: "", _pos: 0, _at: 0, _on: false, _rate: 1, _seq: 0, paused: true, ended: false, duration: NaN, readyState: 0, error: null });
+    window.__eba = (m) => this._news(m);
+  }
+  _cmd(op, o) { NAT.call("audio", JSON.stringify(Object.assign({ seq: ++this._seq, op }, o))); }
+  _fire(ev) { this.dispatchEvent(new Event(ev)); }
+  _later(ev) { setTimeout(() => this._fire(ev), 0); }
+  setAttribute() {} removeAttribute(a) { if (a === "src") this.src = ""; } load() {}
+  get src() { return this._src; }
+  set src(v) {
+    this._src = v || ""; this.readyState = 0; this.duration = NaN; this.error = null; this.ended = false; this._on = false;
+    const u = this._src && new URL(this._src).searchParams.get("u");
+    if (!u) return this._cmd("unload");
+    if (this._live !== u) { this.paused = true; this._pos = 0; }  // «_live»: Android ya lo tenía sonando cuando se abrió la web
+    this._cmd("load", { uri: u, size: cur ? cur.file.size : 0 });
+  }
+  get currentTime() { const t = this._pos + (this._on ? (performance.now() - this._at) / 1000 * this._rate : 0); return this.duration ? Math.min(t, this.duration) : t; }
+  set currentTime(t) {
+    if (this._live) { this._live = null; if (Math.abs(t - this.currentTime) < 4) return; }  // al reengancharse no se da un saltito
+    this._pos = Math.max(0, t); this._at = performance.now(); this.ended = false;
+    this._cmd("seek", { t: this._pos }); this._later("seeking"); this._later("seeked"); this._later("timeupdate");
+  }
+  get playbackRate() { return this._rate; }
+  set playbackRate(v) { this._pos = this.currentTime; this._at = performance.now(); this._rate = v; this._cmd("rate", { v }); this._later("ratechange"); }
+  play() { if (this.paused) { this.paused = false; this._later("play"); } this._cmd("play"); return Promise.resolve(); }
+  pause() { if (this.paused) return; this._pos = this.currentTime; this._on = false; this.paused = true; this._cmd("pause"); this._later("pause"); }
+  _news(m) {
+    for (const l of m.log || []) blog("android: " + l);
+    if (m.slept) { sleepAt = null; sleepEnd = null; $("sleep").value = "0"; updatePills(); }
+    if (m.seq < this._seq || !this._src) return;
+    const was = this._on;
+    this._pos = m.pos; this._at = performance.now(); this._on = m.on; this._rate = m.rate;
+    if (m.dur) this.duration = m.dur;
+    if (m.ready && !this.readyState) { this.readyState = 4; this._fire("loadedmetadata"); if (m.seq < this._seq) return; }
+    if (m.error && !this.error) { this.error = { code: m.error, message: "" }; this._fire("error"); }
+    if (m.play && this.paused) { this.paused = false; this.ended = false; this._fire("play"); }
+    else if (!m.play && !this.paused) { this.paused = true; this.ended = m.ended; this._fire("pause"); if (m.ended) this._fire("ended"); }
+    if (m.on && !was) this._fire("playing");
+    this._fire("timeupdate");
+  }
+}
+
+const audio = NAT ? new NatAudio() : $("audio");
 const KEY = "abiblio.v1";
 const coverKey = (id) => "abiblio.cover." + id;
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -13188,7 +13272,7 @@ const PLAT = !IS_ANDROID ? null : {
        [/^Save to Files$/, "Save"], [/iCloud Drive/g, "Google Drive"], [/the iPhone/g, "the phone"], [/change iPhone/g, "change phone"]],
 }[LANG];
 const TRD = LANG === "es" ? null : new Map(Object.entries(I18N).map(([k, v]) => [k, v[LANG === "ca" ? 0 : 1]]).filter((e) => e[1]));
-const platTxt = (v) => { if (PLAT) for (const [r, x] of PLAT) v = v.replace(r, x); return v; };
+const platTxt = (v) => { if (window.EBNative) v = v.replace(/(→ |^)Chrome( →|$)/g, "$1EscoltaLlibres$2"); if (PLAT) for (const [r, x] of PLAT) v = v.replace(r, x); return v; };
 const tr = (s) => platTxt((TRD && TRD.get(s)) || s);
 function Tr(strs, ...vals) {
   const out = TRD && TRD.get(strs.join("{}"));
@@ -13253,8 +13337,9 @@ const idb = (() => {
   return { run, ok: () => db().then(() => true, () => false) };
 })();
 const handles = {
-  get: (k) => idb.run("h", "readonly", (t) => t.objectStore("h").get(k)).catch(() => null),
-  set: (k, v) => idb.run("h", "readwrite", (t) => t.objectStore("h").put(v, k)).catch(() => null),
+  // Los de la APK se guardan como datos sueltos: IndexedDB no conserva las clases propias
+  get: (k) => idb.run("h", "readonly", (t) => t.objectStore("h").get(k)).then((v) => v && v.nat ? (NAT ? new NatHandle(v.nat, v.i) : null) : v).catch(() => null),
+  set: (k, v) => idb.run("h", "readwrite", (t) => t.objectStore("h").put(v instanceof NatHandle ? { nat: v.kind, i: v.i } : v, k)).catch(() => null),
   del: (k) => idb.run("h", "readwrite", (t) => t.objectStore("h").delete(k)).catch(() => null),
 };
 
@@ -13366,7 +13451,7 @@ async function readMeta(file) {
 }
 function probeDuration(file) {
   return new Promise((res) => {
-    const a = new Audio(); const url = URL.createObjectURL(file); let done = false;
+    const a = new Audio(); const url = fileUrl(file); let done = false;
     const fin = (v) => { if (done) return; done = true; URL.revokeObjectURL(url); a.removeAttribute("src"); res(v); };
     a.preload = "metadata";
     a.onloadedmetadata = () => fin(isFinite(a.duration) ? a.duration : 0);
@@ -13661,7 +13746,7 @@ $("setDir").onclick = async () => {
   const v = await sheet({ title: dirName, options: [{ label: "Buscar libros nuevos", value: "scan" }, { label: "Cambiar de carpeta", value: "change" }, { label: "Desconectar la carpeta", value: "off", danger: true }] });
   if (v === "scan") { const n = Object.keys(state.books).length; if (await scanDir(true)) { const d = Object.keys(state.books).length - n; toast(d ? Tr`${d} libros nuevos` : tr("No hay libros nuevos en la carpeta")); } }
   else if (v === "change") connectDir();
-  else if (v === "off") { await handles.del("__dir"); dirState = "none"; dirName = ""; paintDir(); toast(tr("Carpeta desconectada")); }
+  else if (v === "off") { const d = await handles.get("__dir"); if (NAT && d) NAT.call("forget", d.i.uri); await handles.del("__dir"); dirState = "none"; dirName = ""; paintDir(); toast(tr("Carpeta desconectada")); }
 };
 paintDir();
 
@@ -13742,7 +13827,7 @@ async function saveCopy(b, file) {
   }
 }
 async function offerCopy(b, file) {
-  if (hasCopy(b.id) || copying || (window.showOpenFilePicker && !IS_ANDROID) || b.noCopy) return;
+  if (hasCopy(b.id) || copying || NAT || (window.showOpenFilePicker && !IS_ANDROID) || b.noCopy) return;
   const m = stored.get(b.id), free = await freeSpace();
   const r = await dialog({
     title: m && m.size === file.size ? "¿Terminar de guardar el libro?" : "¿Guardar el libro dentro de la app?",
@@ -13921,10 +14006,10 @@ async function bookMenu(id) {
       { label: "Editar título y portada", value: "edit" },
       { label: Tr`Personajes${nc ? ` (${nc})` : ""}`, value: "chars" },
       { label: b.fin ? "Marcar como no terminado" : "Marcar como terminado", value: "fin" },
-      hasCopy(id) ? { label: Tr`Borrar la copia guardada (${gb(b.size || stored.get(id).size)})`, value: "uncopy" }
+      NAT && !hasCopy(id) ? null : hasCopy(id) ? { label: Tr`Borrar la copia guardada (${gb(b.size || stored.get(id).size)})`, value: "uncopy" }
         : copying && copying.id === id ? { label: "Guardando en la app…", value: null, disabled: true } : { label: "Guardar el libro dentro de la app", value: "copy" },
       { label: "Quitar de la biblioteca", value: "remove", danger: true },
-    ],
+    ].filter(Boolean),
   });
   const r = { button: v };
   if (r.button === "edit") editBook(id);
@@ -14244,7 +14329,7 @@ async function askForFile(b, seekTo) {
   const hasDir = CAN_DIR && !!(await handles.get("__dir"));
   let text = Tr`Para escuchar «${b.title}» en este dispositivo, elige su archivo${b.name ? ` («${b.name}»)` : ""} en tus carpetas. Seguirás donde lo dejaste.`;
   let buttons = [{ label: "Elegir archivo", value: "pick", primary: true }, { label: "Cancelar", value: null }];
-  if (IS_ANDROID && CAN_DIR && !hasDir) {
+  if (IS_ANDROID && CAN_DIR && !hasDir && !NAT) {
     text = Tr`En Android, Chrome olvida los archivos sueltos al cerrar la app. Conecta la carpeta donde guardas tus audiolibros y la app encontrará «${b.title}» sola cada vez.`;
     buttons = [{ label: "Conectar la carpeta", value: "dir", primary: true }, { label: "Elegir solo este archivo", value: "pick" }, { label: "Cancelar", value: null }];
   } else if (IS_ANDROID && hasDir && dirState === "broken") {
@@ -14507,7 +14592,7 @@ function startPlayer(b, file, seekTo) {
   cur = { b, file }; curIdx = -1; lastTick = null; pausedAt = null;
   if (objUrl) URL.revokeObjectURL(objUrl);
   const typ = audioType(file);
-  objUrl = URL.createObjectURL(file.type === typ ? file : new Blob([file], { type: typ }));
+  objUrl = fileUrl(file, typ);
   b.last = Date.now(); save();
   const cv = getCover(b.id);
   $("pCover").src = cv || ""; $("pCover").classList.toggle("hidden", !cv); $("pCover").alt = Tr`Portada de ${b.title}`;
@@ -14566,7 +14651,14 @@ function persist(force) {
   if (D && t / D > 0.995 && !b.fin) { b.fin = Date.now(); b.finU = Date.now(); toast(Tr`¡Has terminado «${b.title}»!`); }
   b.last = Date.now(); lastSaved = Date.now(); save();
 }
+let natMeta = "";
 function setMediaSession() {
+  if (NAT) {  // Android sabe en qué capítulo va: solo se le mandan los datos cuando cambian
+    if (!cur) return;
+    const o = { title: cur.b.title, author: cur.b.author || "", cover: getCover(cur.b.id) || "", chapters: chs.map((c) => [c.start, c.end, c.full]) }, key = audio.src + JSON.stringify(o);
+    if (key !== natMeta) { natMeta = key; audio._cmd("meta", o); }
+    return;
+  }
   if (!("mediaSession" in navigator) || !cur) return;
   const c = chs[curIdx] || chs[0]; const cv = getCover(cur.b.id);
   try {
@@ -14689,6 +14781,7 @@ $("ratePill").onclick = async () => {
 $("sleep").onchange = () => {
   const v = $("sleep").value; sleepAt = null; sleepEnd = null;
   if (v === "end") sleepEnd = curIdx; else if (+v) sleepAt = Date.now() + v * 60000;
+  if (NAT) audio._cmd("sleep", { at: sleepAt || 0, chapter: sleepEnd === null ? -1 : sleepEnd });
   updatePills();
 };
 audio.addEventListener("timeupdate", () => {
@@ -14733,6 +14826,7 @@ function applyTheme() {
   const mode = t === "auto" ? (mqLight.matches ? "light" : "dark") : t;
   document.documentElement.dataset.theme = mode;
   const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = mode === "light" ? "#e7e0d2" : mode === "black" ? "#000000" : "#0f171b";
+  if (NAT && meta) NAT.call("theme", meta.content);
   for (const b of $("themeSeg").children) b.setAttribute("aria-pressed", String(b.dataset.v === t));
 }
 applyTheme();
@@ -14809,7 +14903,7 @@ async function reloadAudio(play) {
   f = f || cur.file; cur.file = f;
   if (objUrl) URL.revokeObjectURL(objUrl);
   const typ = audioType(f);
-  objUrl = URL.createObjectURL(f.type === typ ? f : new Blob([f], { type: typ }));
+  objUrl = fileUrl(f, typ);
   audio.addEventListener("loadedmetadata", () => {
     audio.currentTime = t; audio.playbackRate = rate;
     (play ? audio.play() : Promise.resolve()).catch(() => {}).finally(() => { recovering = false; });
@@ -14908,6 +15002,7 @@ function lock(why) { stopped = true; blog("candado puesto (" + why + ")"); }
 // Toda pausa tuya pasa por aquí. En este orden: silencios primero, libro después (regla 5)
 function pauseBook(why) { lock(why); holdSession(why); audio.pause(); }
 audio.addEventListener("play", () => {
+  if (NAT) { stopped = false; return; }  // en la APK de esto se encarga Android (Playback.kt)
   // Con la pantalla encendida y un toque tuyo reciente, el play es tuyo (sin la API de activación: basta la pantalla encendida)
   const touched = navigator.userActivation ? navigator.userActivation.isActive : true;
   if (document.visibilityState !== "hidden" && touched) { stopped = false; return; }
@@ -14919,6 +15014,7 @@ audio.addEventListener("play", () => {
 audio.addEventListener("playing", () => { if (!blocking && !audio.paused) releaseSession("vuelve a sonar"); });
 /* Red de seguridad: si tras darle a play el audio no avanza, se recarga en el mismo punto */
 function armWatchdog() {
+  if (NAT) return;
   clearTimeout(watchdog);
   const t0 = audio.currentTime;
   watchdog = setTimeout(() => {
@@ -15185,6 +15281,7 @@ $("copyBtn").onclick = copyProgress;
 const BK_DAYS = 7;
 function backupName() { const d = new Date(), z = (n) => String(n).padStart(2, "0"); return `EscoltaLlibres-progreso-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.txt`; }
 async function shareFile(file) {
+  if (NAT) return await NAT.call("saveText", JSON.stringify({ name: file.name, text: await file.text() })) ? "ok" : "cancel";
   if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: "Copia de EscoltaLlibres" }); return "ok"; }
     catch (e) { if (e && e.name === "AbortError") return "cancel"; if (!(e && e.name === "NotAllowedError")) return "fail"; return "gesture"; }
@@ -15232,7 +15329,7 @@ $("restoreInput").onchange = async (e) => {
   } catch (err) { toast("Ese archivo no es una copia de EscoltaLlibres."); }
 };
 /* ---------- Instalar en la pantalla de inicio ---------- */
-const isInstalled = () => !!navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+const isInstalled = () => !!NAT || !!navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
 const isAndroid = /Android/i.test(navigator.userAgent);
 const isIOS = !isAndroid && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 let installEvt = null;
@@ -15313,7 +15410,15 @@ try {  // tras cambiar el idioma, seguir en Ajustes donde estabas
   const back = JSON.parse(sessionStorage.getItem("ebBack") || "null"); sessionStorage.removeItem("ebBack");
   if (back && back.tab && back.tab !== "books") { setLibTab(back.tab); if (tabAnimDone) tabAnimDone(); const go = () => window.scrollTo(0, back.y || 0); requestAnimationFrame(go); setTimeout(go, 150); setTimeout(go, 450); }
 } catch (e) {}
-scanDir(false);
+/* APK: si Android siguió sonando (o avanzó) sin la web, se retoma desde donde va él */
+async function natResume() {
+  const st = await NAT.call("audioState"), sv = st.saved, b = sv.size && state.books[bookId(sv.size)];
+  if (b && sv.at > (b.last || 0) + 1000 && Math.abs(sv.pos - (b.pos || 0)) > 1) { b.pos = sv.pos; b.last = sv.at; save(); renderAll(); }
+  const p = st.play && state.books[bookId(st.size)]; if (!p || cur) return;
+  Object.assign(audio, { _live: st.uri, _pos: st.pos, _at: performance.now(), _on: st.on, _rate: st.rate, paused: false, _seq: st.seq });
+  p.pos = st.pos; p.last = Date.now(); await openBook(p.id);
+}
+(NAT ? scanDir(false).then(natResume) : scanDir(false));
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && dirState === "ok") scanDir(false); });
 storedReady = loadStoredIndex();
 
