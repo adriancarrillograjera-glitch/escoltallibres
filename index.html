@@ -153,9 +153,10 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .it-btns { display: flex; gap: 2px; }
 
   /* Estadísticas */
-  /* Un solo color de datos (--accent); la intensidad de cada día va por opacidad, así sirve en todos los temas */
-  #paneStats { --spine: var(--b-gold); --cal0: rgba(255, 255, 255, .065); --o1: .2; --o2: .42; --o3: .72; }
-  [data-theme="light"] #paneStats { --cal0: rgba(0, 0, 0, .05); --o3: .68; }
+  /* Un solo color de datos (--dat, petróleo); el dorado (--accent) solo señala el día elegido y el mes actual.
+     La intensidad de cada día va por opacidad, así sirve en todos los temas */
+  #paneStats { --spine: var(--b-gold); --dat: #639aa6; --i3: #f3efe4; --i4: #0b171b; --cal0: rgba(255, 255, 255, .065); --o1: .2; --o2: .38; --o3: .6; }
+  [data-theme="light"] #paneStats { --dat: #1f5562; --i3: #fff; --i4: #fff; --cal0: rgba(0, 0, 0, .05); --o1: .16; --o2: .34; --o3: .74; }
   #paneStats .setgroup { --spine: inherit; }
   .stbox { padding: 16px; }
   .k { font-size: 13px; color: var(--muted); }
@@ -181,12 +182,12 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .calm { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
   .cd { position: relative; z-index: 0; aspect-ratio: 1; min-width: 0; padding: 0; border: none; background: none; border-radius: 12px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .cd::before, .cd::after, .calk i, .calk i::after { content: ""; position: absolute; z-index: -1; inset: 3px; border-radius: 10px; background: var(--cal0); }
-  .cd::after, .calk i::after { background: var(--accent); opacity: 0; }
+  .cd::after, .calk i::after { background: var(--dat); opacity: 0; }
   .l1::after { opacity: var(--o1) !important; } .l2::after { opacity: var(--o2) !important; } .l3::after { opacity: var(--o3) !important; } .l4::after { opacity: 1 !important; }
-  .cd.l0 { color: var(--muted); } .cd.l3 { color: #17120a; } .cd.l4 { color: var(--accent-ink); }
+  .cd.l0 { color: var(--muted); } .cd.l3 { color: var(--i3); } .cd.l4 { color: var(--i4); }
   .cd:disabled { color: var(--muted); opacity: .45; cursor: default; } .cd:disabled::before { display: none; }
   .cd.today { font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-  .cd[aria-pressed="true"]::before { box-shadow: 0 0 0 2.5px var(--text); }
+  .cd[aria-pressed="true"]::before { box-shadow: 0 0 0 2.5px var(--accent); }
   .cd:focus-visible { outline-offset: -1px; }
   .calk { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 8px; font-size: 12px; color: var(--muted); }
   .calk i { position: relative; z-index: 0; inset: auto; width: 14px; height: 14px; border-radius: 4px; }
@@ -206,7 +207,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .mb[aria-pressed="true"] { background: var(--sel-bg); }
   .mb .mt { height: 150px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
   .mb .mv { font-size: 12px; font-weight: 650; white-space: nowrap; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
-  .mb i { display: block; width: min(62%, 30px); min-height: 3px; border-radius: 5px 5px 2px 2px; background: var(--accent); opacity: .42; }
+  .mb i { display: block; width: min(62%, 30px); min-height: 3px; border-radius: 5px 5px 2px 2px; background: var(--dat); opacity: .42; }
   .mb.max i { opacity: 1; } .mb.zero i { background: var(--track); opacity: 1; border-radius: 2px; }
   .mb .ml { font-size: 11px; color: var(--muted); margin-top: 6px; padding: 1px 0; width: 100%; text-align: center; white-space: nowrap; }
   .mb.mnow .ml { color: var(--text); font-weight: 750; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--accent); }
@@ -219,7 +220,7 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .srow .st2 { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
   .srow .sn { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .srow .sbar { height: 3px; border-radius: 2px; background: var(--track); margin-top: 7px; overflow: hidden; }
-  .srow .sbar div { height: 100%; background: var(--accent); }
+  .srow .sbar div { height: 100%; background: var(--dat); }
   .splay { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 9px 0 9px 16px; margin: -9px 0 -9px -16px; border: none; background: none; border-radius: 0; text-align: left; }
   body .splay:not(:disabled):active { scale: 1; background: var(--sel-bg); }
   .srow .fav { margin: -8px -12px -8px -4px; flex: none; }
@@ -244,11 +245,11 @@ try { const t = ((JSON.parse(localStorage.getItem("abiblio.v1") || "{}").prefs) 
   .fnow .fc { font-size: 14px; color: var(--muted); margin-top: 2px; }
   .fnow .fp { display: flex; align-items: center; gap: 10px; margin-top: 9px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .fnow .fp > div { flex: 1; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
-  .fnow .fp i { display: block; height: 100%; background: var(--accent); }
+  .fnow .fp i { display: block; height: 100%; background: var(--dat); }
   .k.on { color: var(--ok); font-weight: 650; }
   .k.on::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 1px; }
   .duo { display: flex; gap: 3px; height: 12px; margin-top: 12px; }
-  .duo i { min-width: 6px; border-radius: 4px; background: var(--accent); } .duo i + i { opacity: .42; }
+  .duo i { min-width: 6px; border-radius: 4px; background: var(--dat); } .duo i + i { opacity: .42; }
   .duok { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; font-size: 14px; } .duok b { font-weight: 650; }
   #frStats { font-variant-numeric: tabular-nums; } #frStats .big { font-size: 30px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; margin-top: 2px; }
   body.in-friend.tab-stats .top .brandcol { padding-left: 0; }
@@ -4184,7 +4185,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
    Cada versión lleva dentro novedades.json (la más nueva, primero). La versión nueva se descarga entera antes de avisar,
    así que sus novedades se leen de su copia guardada, también sin conexión. Se enseñan una sola vez: antes de actualizar
    o, si iOS o Android la han puesto solos al abrir la app, después. */
-const APP_V = "2.1", NEWS_SEEN = "abiblio.nov";
+const APP_V = "2.1.1", NEWS_SEEN = "abiblio.nov";
 const vnum = (v) => String(v).split(".").reduce((a, x, i) => a + (parseInt(x, 10) || 0) * [1e6, 1e3, 1][i], 0);
 async function readNews() {
   let best = [];

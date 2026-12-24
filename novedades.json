@@ -1,4 +1,8 @@
 [
+  { "v": "2.1.1", "d": "2026-12-24", "n": [
+    { "es": ["Estadísticas", "Nuevos colores, más a juego con la app."],
+      "ca": ["Estadístiques", "Colors nous, més a joc amb l'app."],
+      "en": ["Stats", "New colours that match the app better."] } ] },
   { "v": "2.1", "d": "2026-12-24", "n": [
     { "es": ["Cartel de novedades", "Al actualizar ves qué trae cada versión."],
       "ca": ["Cartell de novetats", "En actualitzar veus què porta cada versió."],
