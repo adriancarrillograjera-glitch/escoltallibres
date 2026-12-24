@@ -1,4 +1,11 @@
 [
+  { "v": "2.2", "d": "2026-12-24", "fix": 1, "n": [
+    { "es": ["Desliza entre pestañas", "Pasa de una a otra con el dedo."],
+      "ca": ["Llisca entre pestanyes", "Passa d'una a l'altra amb el dit."],
+      "en": ["Swipe between tabs", "Move from one to the next with your finger."] },
+    { "es": ["Estadísticas en color", "Cada sección tiene el suyo."],
+      "ca": ["Estadístiques en color", "Cada secció té el seu."],
+      "en": ["Stats in colour", "Each section has its own."] } ] },
   { "v": "2.1.2", "d": "2026-12-24", "fix": 1 },
   { "v": "2.1.1", "d": "2026-12-24", "n": [
     { "es": ["Estadísticas", "Nuevos colores, más a juego con la app."],
