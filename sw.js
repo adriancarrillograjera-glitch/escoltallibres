@@ -1,8 +1,8 @@
 // EscoltaLlibres: guarda la app en el dispositivo para que funcione sin conexión.
 // La versión cambia sola cada vez que cambia algún archivo, y eso dispara la actualización.
-const VERSION = "3a06bedc32ac";
+const VERSION = "b9208fd3e3f5";
 const CACHE = "escoltallibres-" + VERSION;
-const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "icon.svg"];
+const FILES = ["./", "index.html", "novedades.json", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "icon.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))));

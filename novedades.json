@@ -1,0 +1,13 @@
+[
+  { "v": "2.1", "d": "2026-12-24", "n": [
+    { "es": ["Cartel de novedades", "Al actualizar ves qué trae cada versión."],
+      "ca": ["Cartell de novetats", "En actualitzar veus què porta cada versió."],
+      "en": ["What's new card", "When you update, you see what each version brings."] } ] },
+  { "v": "2.0", "d": "2026-12-24", "n": [
+    { "es": ["Amigos", "Mira qué escuchan y sus estadísticas del mes, con el botón redondo de Estadísticas."],
+      "ca": ["Amics", "Mira què escolten i les seves estadístiques del mes, amb el botó rodó d'Estadístiques."],
+      "en": ["Friends", "See what they're listening to and their stats for the month, from the round button in Stats."] },
+    { "es": ["Tu perfil", "Ponte nombre y foto en Ajustes, y decide si compartes tus estadísticas."],
+      "ca": ["El teu perfil", "Posa't nom i foto a Ajustos, i decideix si comparteixes les teves estadístiques."],
+      "en": ["Your profile", "Add your name and photo in Settings, and choose whether to share your stats."] } ] }
+]
