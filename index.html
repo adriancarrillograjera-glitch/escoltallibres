@@ -1106,7 +1106,8 @@ class NatAudio extends EventTarget {
   _news(m) {
     for (const l of m.log || []) blog("android: " + l);
     if (m.slept) { sleepAt = null; sleepEnd = null; $("sleep").value = "0"; updatePills(); }
-    if (m.seq < this._seq || !this._src) return;
+    if (!this._src) { if (NATW && natReady && !cur && m.play && m.uri) natAttach(m); return; }  // lo ha puesto a sonar el widget
+    if (m.seq < this._seq) return;
     if (m.pid) natSteps(m);
     if (m.uri && cur && new URL(this._src).searchParams.get("u") !== m.uri) return natAttach(m);
     const was = this._on;
@@ -2039,6 +2040,7 @@ function renderAll() {
   else if (libTab === "marks") renderAllMarks();
   else if (libTab === "set") renderSettings();
   else renderStats();
+  natLast();
 }
 const norm = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 $("libSearch").addEventListener("input", () => renderLibrary());
@@ -2567,6 +2569,38 @@ function syncPlan() {
   planKey = key; Q.pid++; Q.done = 0;
   audio._cmd("plan", { id: Q.pid, steps, books, stop, solo });
 }
+/* Widget (APK 1.4 o más nueva). Con un libro abierto, Android ya lo sabe todo; si no hay ninguno, aquí se le dice cuál es el
+   último y por dónde va, y así se entera también de una portada o un título cambiados. Se llama desde renderAll(). */
+const NATW = !!NAT && NAT.build >= 5;
+let natReady = false, natKey = "";  // natReady: la web ya sabe por dónde iba Android; antes no se le puede corregir
+function natLast() {
+  if (!NATW || !natReady || cur) return;
+  const b = Object.values(state.books).filter((x) => x.last && !x.pending).sort((x, y) => y.last - x.last)[0], f = b && sessionFiles.get(b.id);
+  if (b && !(f instanceof NatFile)) return;  // la carpeta no se ha podido leer: se queda lo que tenía
+  const o = b ? JSON.stringify({ uri: f.i.uri, size: b.size, pos: b.fin ? 0 : b.pos || 0, at: b.last, rate: b.rate || 1,
+    book: { title: b.title, author: b.author || "", cover: getCover(b.id) || "", chapters: buildChapters(b).map((c) => [c.start, c.end, c.full]) } }) : "";
+  if (o === natKey) return;
+  natKey = o; NAT.call("last", o);
+}
+/* Lo que ha sonado desde el widget sin la web delante se suma ahora a las estadísticas. Android lo borra cuando ya está guardado */
+let natHearing = false;
+async function natHeard() {
+  if (!NATW || natHearing) return; natHearing = true;
+  try {
+    const l = (await NAT.call("heard")) || [], was = chs;
+    try { for (const [size, a, z, secs, , to] of l) { const b = state.books[bookId(size)]; if (!b) continue; chs = buildChapters(b); quiet(heard)(b, a, z, secs, to - secs * 1000, to); } }
+    finally { chs = was; }
+    if (l.length) { save(); await NAT.call("heardDone", String(l.length)); renderAll(); }
+  } finally { natHearing = false; }
+}
+/* Han tocado la portada del widget: se enseña ese libro, sin tocar el sonido */
+async function natOpen() {
+  if (!NATW || !natReady) return;
+  const n = await NAT.call("wants"), b = n && state.books[bookId(n)]; if (!b) return;
+  if (cur && cur.b === b) showPlayer(); else await openBook(b.id);
+  NAT.call("opened");  // hasta aquí Android lo recuerda, por si la web se recarga a medias
+}
+window.__ebo = natOpen;
 /* Android ha avanzado en el plan él solo */
 function natSteps(m) {
   if (m.pid !== Q.pid || !(m.done > Q.done)) return;
@@ -2579,6 +2613,7 @@ function natAttach(m) {
   persist(true); tickListen(); cur = null;
   Object.assign(audio, { _live: m.uri, _pos: m.pos, _at: performance.now(), _on: m.on, _rate: m.rate, paused: !m.play, ended: false, _seq: m.seq });
   b.pos = m.pos; b.last = Date.now(); startPlayer(b, file, m.pos, false, true);
+  natHeard();
 }
 function paintQ() {
   const n = cur ? plan().steps.filter((x) => x.k !== "back").length : 0;
@@ -4320,20 +4355,20 @@ try {  // tras cambiar el idioma, seguir en Ajustes donde estabas
 /* APK: si Android siguió sonando (o avanzó) sin la web, se retoma desde donde va él */
 async function natResume() {
   const st = await NAT.call("audioState"), sv = st.saved, b = sv.size && state.books[bookId(sv.size)];
-  if (b && sv.at > (b.last || 0) + 1000 && Math.abs(sv.pos - (b.pos || 0)) > 1) { b.pos = sv.pos; b.last = sv.at; save(); renderAll(); }
+  if (b && sv.at > (b.last || 0) + 1000 && Math.abs(sv.pos - (b.pos || 0)) > 1) { b.pos = sv.pos; b.last = sv.at; if (NATW && b.duration && sv.pos / b.duration > 0.995 && !b.fin) b.fin = b.finU = sv.at; save(); renderAll(); }
   const p = st.play && state.books[bookId(st.size)]; if (!p || cur) return;
   Object.assign(audio, { _live: st.uri, _pos: st.pos, _at: performance.now(), _on: st.on, _rate: st.rate, paused: false, _seq: st.seq });
   const f = sessionFiles.get(p.id); if (!f) return openBook(p.id, st.pos);
   if (st.pid === Q.pid) while (Q.done < st.done) fromQueue(takeStep()); else Object.assign(Q, { f: [], on: "book", back: null });
   p.pos = st.pos; p.last = Date.now(); startPlayer(p, f, st.pos, false);
 }
-(NAT ? scanDir(false).then(natResume).then(autoStart) : scanDir(false));
+(NAT ? scanDir(false).then(natResume).then(() => { natReady = true; natLast(); natOpen(); return natHeard(); }).then(autoStart) : scanDir(false));
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && dirState === "ok") scanDir(false); });
 /* ==================== Versiones y novedades ====================
    Cada versión lleva dentro novedades.json (la más nueva, primero). La versión nueva se descarga entera antes de avisar,
    así que sus novedades se leen de su copia guardada, también sin conexión. Se enseñan una sola vez: antes de actualizar
    o, si iOS o Android la han puesto solos al abrir la app, después. */
-const APP_V = "2.2", NEWS_SEEN = "abiblio.nov";
+const APP_V = "2.3", NEWS_SEEN = "abiblio.nov";
 const vnum = (v) => String(v).split(".").reduce((a, x, i) => a + (parseInt(x, 10) || 0) * [1e6, 1e3, 1][i], 0);
 async function readNews() {
   let best = [];
