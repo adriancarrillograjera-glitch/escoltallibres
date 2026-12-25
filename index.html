@@ -1129,7 +1129,7 @@ const fileUrl = (f, type) => f instanceof NatFile ? f.url(type) : URL.createObje
 class NatAudio extends EventTarget {
   constructor() {
     super();
-    Object.assign(this, { style: {}, _src: "", _pos: 0, _at: 0, _on: false, _rate: 1, _seq: 0, paused: true, ended: false, duration: NaN, readyState: 0, error: null });
+    Object.assign(this, { style: {}, _src: "", _pos: 0, _at: 0, _on: false, _rate: 1, _seq: 0, _from: 0, _n: 0, paused: true, ended: false, duration: NaN, readyState: 0, error: null });
     window.__eba = (m) => this._news(m);
   }
   _cmd(op, o) { NAT.call("audio", JSON.stringify(Object.assign({ seq: ++this._seq, op }, o))); }
@@ -1138,11 +1138,11 @@ class NatAudio extends EventTarget {
   setAttribute() {} removeAttribute(a) { if (a === "src") this.src = ""; } load() {}
   get src() { return this._src; }
   set src(v) {
-    this._src = v || ""; this.readyState = 0; this.duration = NaN; this.error = null; this.ended = false; this._on = false;
+    this._n++; this._src = v || ""; this.readyState = 0; this.duration = NaN; this.error = null; this.ended = false; this._on = false;
     const u = this._src && new URL(this._src).searchParams.get("u");
     if (!u) return this._cmd("unload");
-    if (this._live !== u) { this.paused = true; this._pos = 0; }  // «_live»: Android ya lo tenía sonando cuando se abrió la web
-    this._cmd("load", { uri: u, size: cur ? cur.file.size : 0 });
+    if (this._live !== u) { this.paused = true; this._pos = this._from; }  // «_live»: Android ya lo tenía sonando cuando se abrió la web
+    this._cmd("load", { uri: u, size: cur ? cur.file.size : 0, from: this._from });
   }
   get currentTime() { const t = this._pos + (this._on ? (performance.now() - this._at) / 1000 * this._rate : 0); return this.duration ? Math.min(t, this.duration) : t; }
   set currentTime(t) {
@@ -1152,7 +1152,7 @@ class NatAudio extends EventTarget {
   }
   get playbackRate() { return this._rate; }
   set playbackRate(v) { this._pos = this.currentTime; this._at = performance.now(); this._rate = v; this._cmd("rate", { v }); this._later("ratechange"); }
-  play() { if (this.paused) { this.paused = false; this._later("play"); } this._cmd("play"); return Promise.resolve(); }
+  play(auto) { if (this.paused) { this.paused = false; this._later("play"); } this._cmd("play", { auto: !!auto }); return Promise.resolve(); }  // auto: no lo ha pedido un toque
   pause() { if (this.paused) return; this._pos = this.currentTime; this._on = false; this.paused = true; this._cmd("pause"); this._later("pause"); }
   _news(m) {
     for (const l of m.log || []) blog("android: " + l);
@@ -1164,6 +1164,7 @@ class NatAudio extends EventTarget {
     const was = this._on;
     this._pos = m.pos; this._at = performance.now(); this._on = m.on; this._rate = m.rate;
     if (m.dur) this.duration = m.dur;
+    if (sleepEnd !== null && m.chapter >= 0) sleepEnd = m.chapter;  // un salto desde los cascos o la notificación lo pasa a otro capítulo
     if (m.ready && !this.readyState) { this.readyState = 4; this._fire("loadedmetadata"); if (m.seq < this._seq) return; }
     if (m.error && !this.error) { this.error = { code: m.error, message: "" }; this._fire("error"); }
     if (m.play && this.paused) { this.paused = false; this.ended = false; this._fire("play"); }
@@ -2563,7 +2564,7 @@ function chapterEnd() {
   if (trk < 0) { moved(); return; }
   const c = chs[trk]; if (!c) return;
   const over = audio.currentTime >= c.end - 0.15 || audio.ended;
-  if (sleepEnd !== null && over && jumps()) {  // temporizador de fin de capítulo: se queda al final de este, y al volver a darle a play sigue la cola
+  if (!NAT && sleepEnd !== null && over && jumps()) {  // temporizador de fin de capítulo: se queda al final de este, y al volver a darle a play sigue la cola
     pauseBook("temporizador"); audio.currentTime = c.end - 0.5; sleepEnd = null; $("sleep").value = "0"; updatePills(); return;
   }
   if (over && !NATQ && jumps() && !stopped) { advance(!audio.paused || audio.ended); return; }
@@ -3629,7 +3630,9 @@ function startPlayer(b, file, seekTo, play, quiet) {
   $("rate").value = String(b.rate || 1);
   chs = buildChapters(b); renderChapters(); renderPlayerMarks(); setPTab("ch");
   if (!quiet) showPlayer();
+  const load = NAT ? natStart(b, seekTo, quiet) : 0;
   audio.addEventListener("loadedmetadata", () => {
+    if (NAT && audio._n !== load) return;
     if (isFinite(audio.duration) && Math.abs((b.duration || 0) - audio.duration) > 2) { b.duration = audio.duration; chs = buildChapters(b); renderChapters(); save(); }
     let p = seekTo !== undefined ? seekTo : (b.fin ? 0 : b.pos || 0);
     if (seekTo === undefined && p > 0 && prevUse) p = rewindTo(p, rewindFor(Date.now() - prevUse));
@@ -3643,8 +3646,18 @@ function startPlayer(b, file, seekTo, play, quiet) {
   // Un favorito suena al tocarlo, pero nunca si la pantalla se apagó mientras se abría el libro
   else if (play && document.visibilityState === "visible") { stopped = false; audio.play().catch(() => { if (cur && cur.b === b && audio.paused) toast("Pulsa de nuevo para reproducir"); }); }
   update(true); setMediaSession(); planKey = ""; syncPlan(); paintQ();
-  if (NAT && (sleepAt || sleepEnd !== null)) audio._cmd("sleep", { at: sleepAt || 0, chapter: sleepEnd === null ? -1 : sleepEnd });  // el temporizador vale también para el libro nuevo
+  if (NAT) natSleep();  // el temporizador vale también para el libro nuevo
 }
+/* APK: antes de cargar un libro. Nada del anterior puede valer para este: ni la posición, ni un play pendiente, ni sus «loadedmetadata»
+   (si no llegó a cargar siguen esperando, y caían sobre el siguiente libro). Devuelve el número de esta carga */
+function natStart(b, seekTo, quiet) {
+  const p = seekTo !== undefined ? seekTo : (b.fin ? 0 : b.pos || 0);
+  audio._from = lastGood = p < (b.duration || Infinity) - 3 ? p : 0;
+  errTries = 0; wantPlay = false; playAsked = 0; if (!quiet) recovering = false;
+  if (sleepEnd !== null) { sleepEnd = 0; for (const c of chs) if (c.start <= audio._from + 0.05) sleepEnd = c.idx; }
+  return audio._n + 1;
+}
+function natSleep() { if (sleepAt || sleepEnd !== null) audio._cmd("sleep", { at: sleepAt || 0, chapter: sleepEnd === null ? -1 : sleepEnd }); }
 function goTo(i, play) {
   i = Math.max(0, Math.min(chs.length - 1, i)); pausedAt = null;
   audio.currentTime = chs[i].start + 0.01; moved();
@@ -3820,9 +3833,9 @@ $("sleep").onchange = () => {
 };
 audio.addEventListener("timeupdate", () => {
   tickListen(); update(false); persist(false);
-  if (sleepAt && Date.now() >= sleepAt) { pauseBook("temporizador"); sleepAt = null; $("sleep").value = "0"; updatePills(); }
+  if (!NAT && sleepAt && Date.now() >= sleepAt) { pauseBook("temporizador"); sleepAt = null; $("sleep").value = "0"; updatePills(); }
   chapterEnd();
-  if (sleepEnd !== null && !audio.seeking && curIdx !== sleepEnd) { pauseBook("temporizador"); goTo(curIdx, false); sleepEnd = null; $("sleep").value = "0"; updatePills(); }
+  if (!NAT && sleepEnd !== null && !audio.seeking && curIdx !== sleepEnd) { pauseBook("temporizador"); goTo(curIdx, false); sleepEnd = null; $("sleep").value = "0"; updatePills(); }
 });
 /* Registro escondido de reproducción (Ajustes → tocar 5 veces «Versión»): para saber qué pasa con la pantalla apagada */
 const BLOG = (() => { try { return JSON.parse(localStorage.getItem("ebLog") || "[]"); } catch (e) { return []; } })();
@@ -3946,12 +3959,15 @@ async function reloadAudio(play) {
   if (objUrl) URL.revokeObjectURL(objUrl);
   const typ = audioType(f);
   objUrl = fileUrl(f, typ);
+  const load = NAT ? audio._n + 1 : 0; if (NAT) audio._from = t;
   audio.addEventListener("loadedmetadata", () => {
+    if (NAT && audio._n !== load) return;  // ya se ha abierto otro libro (o se ha vuelto a recargar)
     audio.currentTime = t; audio.playbackRate = rate;
-    (play ? audio.play() : Promise.resolve()).catch(() => {}).finally(() => { recovering = false; });
+    (NAT ? (play && !stopped ? audio.play(true) : Promise.resolve()) : play ? audio.play() : Promise.resolve()).catch(() => {}).finally(() => { recovering = false; });
   }, { once: true });
   setTimeout(() => { recovering = false; }, 15000);
   audio.src = objUrl; audio.load();
+  if (NAT) { natMeta = ""; setMediaSession(); planKey = ""; syncPlan(); natSleep(); }  // al recargar, Android olvida capítulos, cola y temporizador
 }
 function resumePlay() {
   stopped = false; blocking = false;  // tu play abre el candado
@@ -4672,7 +4688,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
    Cada versión lleva dentro novedades.json (la más nueva, primero). La versión nueva se descarga entera antes de avisar,
    así que sus novedades se leen de su copia guardada, también sin conexión. Se enseñan una sola vez: antes de actualizar
    o, si iOS o Android la han puesto solos al abrir la app, después. */
-const APP_V = "2.5.3", NEWS_SEEN = "abiblio.nov";
+const APP_V = "2.5.4", NEWS_SEEN = "abiblio.nov";
 const vnum = (v) => String(v).split(".").reduce((a, x, i) => a + (parseInt(x, 10) || 0) * [1e6, 1e3, 1][i], 0);
 async function readNews() {
   let best = [];
