@@ -1,4 +1,8 @@
 [
+  { "v": "2.4", "d": "2026-12-25", "n": [
+    { "es": ["Ajusta tu foto", "Muévela y amplíala dentro del círculo al elegirla."],
+      "ca": ["Ajusta la teva foto", "Mou-la i amplia-la dins del cercle en triar-la."],
+      "en": ["Adjust your photo", "Move and zoom it inside the circle when you pick it."] } ] },
   { "v": "2.3", "d": "2026-12-25", "n": [
     { "es": ["Widget para Android", "Tu libro en la pantalla de inicio, con sus controles. Necesita la app 1.4."],
       "ca": ["Widget per a Android", "El teu llibre a la pantalla d'inici, amb els seus controls. Necessita l'app 1.4."],
