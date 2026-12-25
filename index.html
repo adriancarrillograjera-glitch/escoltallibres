@@ -3623,6 +3623,10 @@ function startPlayer(b, file, seekTo, play, quiet) {
   const typ = audioType(file);
   objUrl = fileUrl(file, typ);
   b.last = Date.now(); save();
+  const url = objUrl;
+  lastGood = seekTo !== undefined ? seekTo : (b.fin ? 0 : b.pos || 0); errTries = 0; wantPlay = false;  // nada del libro anterior: si hay que recargar, es en el sitio de este
+  if (!quiet) recovering = false;
+  dropSleep();
   const cv = getCover(b.id);
   $("pCover").src = cv || ""; $("pCover").classList.toggle("hidden", !cv); $("pCover").alt = Tr`Portada de ${b.title}`;
   $("pBook").textContent = [b.author, b.title].filter(Boolean).join(" · ");
@@ -3630,6 +3634,7 @@ function startPlayer(b, file, seekTo, play, quiet) {
   chs = buildChapters(b); renderChapters(); renderPlayerMarks(); setPTab("ch");
   if (!quiet) showPlayer();
   audio.addEventListener("loadedmetadata", () => {
+    if (objUrl !== url) return;  // este libro no llegó a cargar y ya hay otro puesto
     if (isFinite(audio.duration) && Math.abs((b.duration || 0) - audio.duration) > 2) { b.duration = audio.duration; chs = buildChapters(b); renderChapters(); save(); }
     let p = seekTo !== undefined ? seekTo : (b.fin ? 0 : b.pos || 0);
     if (seekTo === undefined && p > 0 && prevUse) p = rewindTo(p, rewindFor(Date.now() - prevUse));
@@ -3639,9 +3644,9 @@ function startPlayer(b, file, seekTo, play, quiet) {
   }, { once: true });
   audio.src = objUrl;
   if (quiet) { /* lo pone a sonar quien lo pidió */ }
-  else if (state.prefs.ap) { if (document.visibilityState !== "hidden") stopped = false; audio.play().catch(() => {}); }  // por defecto no suena solo: lo decides tú con el play
+  else if (state.prefs.ap) { if (document.visibilityState !== "hidden") stopped = false; playAsked = Date.now(); audio.play().catch(() => {}); }  // por defecto no suena solo: lo decides tú con el play
   // Un favorito suena al tocarlo, pero nunca si la pantalla se apagó mientras se abría el libro
-  else if (play && document.visibilityState === "visible") { stopped = false; audio.play().catch(() => { if (cur && cur.b === b && audio.paused) toast("Pulsa de nuevo para reproducir"); }); }
+  else if (play && document.visibilityState === "visible") { stopped = false; playAsked = Date.now(); audio.play().catch(() => { if (cur && cur.b === b && audio.paused) toast("Pulsa de nuevo para reproducir"); }); }
   update(true); setMediaSession(); planKey = ""; syncPlan(); paintQ();
   if (NAT && (sleepAt || sleepEnd !== null)) audio._cmd("sleep", { at: sleepAt || 0, chapter: sleepEnd === null ? -1 : sleepEnd });  // el temporizador vale también para el libro nuevo
 }
@@ -3786,6 +3791,8 @@ $("tLeft").onclick = toggleTimeLeft;
 $("tLeft").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleTimeLeft(); } };
 
 let sleepAt = null, sleepEnd = null;
+/* El temporizador se cumplió estando en pausa: ya no cuenta. Si no, tu siguiente play se paraba al instante */
+function dropSleep() { if (!NAT && sleepAt && Date.now() >= sleepAt) { sleepAt = null; $("sleep").value = "0"; updatePills(); } }
 function updatePills() {
   const sp = $("sleepPill"); if (!sp) return;
   const on = !!(sleepAt || sleepEnd !== null);
@@ -3939,22 +3946,36 @@ async function reloadAudio(play) {
   if (!cur) return;
   blog("recargo el audio" + (play ? " y sigo" : ""));
   recovering = true;
-  const b = cur.b, t = audio.currentTime > 0 ? audio.currentTime : (lastGood || b.pos || 0), rate = b.rate || 1;
+  const b = cur.b, t = audio.currentTime > 0 ? audio.currentTime : (lastGood || b.pos || 0), rate = b.rate || 1, sounding = !audio.paused;
   let f = null; try { f = await within(loadCopy(b.id), 5000); } catch (e) {}
   if (!cur || cur.b !== b) { recovering = false; return; }
+  if (play && !stopped && sounding && audio.paused) lock("se paró durante la recarga");  // iOS o tú, mientras se leía el archivo
+  play = play && !stopped;
+  /* Desde aquí hasta que cargue no suena ningún libro: si te quitas los AirPods, iOS no tiene nada que pausar y saldría
+     por el ALTAVOZ. Como al cambiar de libro (hop), el silencio hace de guardia: si iOS lo para, no se da play. */
+  let guard = false;
+  if (play && KEEP) {
+    playAsked = Date.now(); holdSession("recarga", true);
+    guard = !wake.loud.paused; wake.loud.addEventListener("playing", () => { guard = true; }, { once: true });
+  }
   f = f || cur.file; cur.file = f;
   if (objUrl) URL.revokeObjectURL(objUrl);
-  const typ = audioType(f);
-  objUrl = fileUrl(f, typ);
+  const typ = audioType(f), url = objUrl = fileUrl(f, typ);
+  const done = () => { if (objUrl === url) recovering = false; };
   audio.addEventListener("loadedmetadata", () => {
+    if (objUrl !== url) return;  // mientras tanto se ha abierto otro libro
     audio.currentTime = t; audio.playbackRate = rate;
-    (play ? audio.play() : Promise.resolve()).catch(() => {}).finally(() => { recovering = false; });
+    // Con la pantalla encendida, si el silencio no pudo ni arrancar (sin permiso de iOS) se sigue; apagada, nunca sin guardia
+    if (play && !stopped && KEEP && wake.loud.paused && (guard || document.visibilityState === "hidden")) lock("recarga sin guardia");
+    if (!play || stopped) { done(); syncSession(); return; }
+    audio.play().catch(() => {}).finally(done);
   }, { once: true });
-  setTimeout(() => { recovering = false; }, 15000);
+  setTimeout(done, 15000);
   audio.src = objUrl; audio.load();
 }
 function resumePlay() {
   stopped = false; blocking = false;  // tu play abre el candado
+  dropSleep(); if (!wake.loud && document.visibilityState !== "hidden") primeWake();  // el silencio hará de guardia si hay que recargar
   playAsked = Date.now(); errTries = 0; setAudioSession();
   if (audio.error && cur) { reloadAudio(true); return Promise.resolve(); }  // el audio ya estaba roto: recargar y sonar
   if (pausedAt) {
@@ -3990,6 +4011,8 @@ function resumePlay() {
       invisible, los silencios no se dibujan, y al pausar se arrancan los silencios ANTES de pausar el libro. El estado
       «sonando/en pausa» es uno para toda la página y lo cambia cualquier audio: syncSession vuelve a poner el del libro.
    6. Nunca saltar (seek) al reanudar con la pantalla apagada: se cuelga. El retroceso se hace al pausar (pauseRewind).
+   7. RECARGAR también deja un rato sin libro sonando: el silencio hace de guardia (reloadAudio), igual que al cambiar de
+      libro (hop). Y lo que quede pendiente de una carga vieja no puede tocar el libro nuevo (objUrl !== url).
    El registro escondido (Ajustes → 5 toques en «Versión») apunta todo esto con la pantalla apagada. */
 const KEEP = IS_IOS || /keeptest/.test(location.search);
 if (KEEP) {
@@ -4048,7 +4071,7 @@ audio.addEventListener("play", () => {
   if (NAT) { stopped = false; return; }  // en la APK de esto se encarga Android (Playback.kt)
   // Con la pantalla encendida y un toque tuyo reciente, el play es tuyo (sin la API de activación: basta la pantalla encendida)
   const touched = navigator.userActivation ? navigator.userActivation.isActive : true;
-  if (document.visibilityState !== "hidden" && touched) { stopped = false; return; }
+  if (document.visibilityState !== "hidden" && touched) { stopped = false; dropSleep(); return; }
   if (!stopped) return;
   blog("candado: algo intentó reproducir sin que lo pidieras → lo paro");
   recovering = false; blocking = true; audio.pause(); syncSession();
@@ -4061,11 +4084,14 @@ function armWatchdog() {
   clearTimeout(watchdog);
   const t0 = audio.currentTime;
   watchdog = setTimeout(() => {
+    watchdog = null;
     if (!cur || !audio.src || audio.paused || recovering) return;
     if (audio.currentTime - t0 > 0.3) return;
     blog("vigilante: no avanza"); reloadAudio(true);
   }, 4000);
 }
+// Un salto tuyo (−30 s, otro capítulo) no es un atasco: se vuelve a contar desde el punto nuevo
+audio.addEventListener("seeking", () => { if (watchdog && !audio.paused && !recovering) armWatchdog(); });
 function setPlaybackState(st) { try { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = st; } catch (e) {} }
 audio.addEventListener("play", () => {
   pausedAt = null; setPlaybackState("playing");
@@ -4088,7 +4114,9 @@ audio.addEventListener("pause", () => {
   if (!blocking && !recovering && !stopped && cur && !audio.ended && document.visibilityState === "hidden") lock("iOS paró el libro");
   pauseRewind(); blocking = false;
 });  // en este orden: pauseRewind mira «blocking»
-audio.addEventListener("pause", () => { clearTimeout(watchdog); setPlaybackState("paused"); tickListen(); if (!audio.ended && !recovering) pausedAt = Date.now(); update(false); persist(true); });
+// Si iOS lo paró con la pantalla encendida no hubo candado: se pone al apagarse
+document.addEventListener("visibilitychange", () => { if (!NAT && document.visibilityState === "hidden" && cur && audio.paused && !audio.ended && !recovering && !stopped) lock("pantalla apagada en pausa"); });
+audio.addEventListener("pause", () => { clearTimeout(watchdog); watchdog = null; setPlaybackState("paused"); tickListen(); if (!audio.ended && !recovering) pausedAt = Date.now(); update(false); persist(true); });
 audio.addEventListener("ended", () => { tickListen(); persist(true); chapterEnd(); });
 // Si el iPhone invalida el audio (memoria, mucho tiempo en segundo plano), se recarga y sigue donde iba
 let lastGood = 0, errTries = 0, wantPlay = false;
@@ -4098,6 +4126,7 @@ audio.addEventListener("pause", () => { if (!recovering) wantPlay = false; });
 audio.addEventListener("error", () => {
   if (!cur) return;
   if (cur.file && errTries < 2) { errTries++; reloadAudio(wantsPlay()); return; }  // antes no volvía a sonar si estaba en pausa
+  releaseSession("no se puede leer el archivo");
   toast("Este navegador no puede reproducir este archivo.");
 });
 // Atasco a mitad de escucha (no solo al reanudar): el vigilante recarga si el tiempo deja de avanzar
@@ -4672,7 +4701,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
    Cada versión lleva dentro novedades.json (la más nueva, primero). La versión nueva se descarga entera antes de avisar,
    así que sus novedades se leen de su copia guardada, también sin conexión. Se enseñan una sola vez: antes de actualizar
    o, si iOS o Android la han puesto solos al abrir la app, después. */
-const APP_V = "2.5.1", NEWS_SEEN = "abiblio.nov";
+const APP_V = "2.5.2", NEWS_SEEN = "abiblio.nov";
 const vnum = (v) => String(v).split(".").reduce((a, x, i) => a + (parseInt(x, 10) || 0) * [1e6, 1e3, 1][i], 0);
 async function readNews() {
   let best = [];
