@@ -3595,6 +3595,7 @@ function showLibrary() {
 }
 const ICON_PLAY = $("miniPlay").innerHTML, ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4.2" height="16" rx="1.2" fill="currentColor"/><rect x="13.8" y="4" width="4.2" height="16" rx="1.2" fill="currentColor"/></svg>';
 let miniState = "";
+const chapPct = (c, t) => c && c.end > c.start ? Math.max(0, Math.min(100, ((t - c.start) / (c.end - c.start)) * 100)) : 0;
 function updateMini(force) {
   const on = !!(cur && audio.src);
   $("mini").classList.toggle("hidden", !on); document.body.classList.toggle("has-mini", on);
@@ -3608,8 +3609,7 @@ function updateMini(force) {
   }
   const want = audio.paused ? "p" : "s";
   if ($("miniPlay").dataset.s !== want) { $("miniPlay").dataset.s = want; $("miniPlay").innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE; }
-  const D = cur.b.duration || audio.duration || 0;
-  $("miniProg").style.width = (D ? Math.min(100, (audio.currentTime / D) * 100) : 0) + "%";
+  $("miniProg").style.width = chapPct(c, audio.currentTime || 0) + "%";  // lo que llevas del capítulo que nombra, no del libro
 }
 $("mini").onclick = (e) => { if (e.target.closest("#miniPlay")) return; showPlayer("up"); };
 $("mini").onkeydown = (e) => { if (e.key === "Enter" && e.target.id === "mini") showPlayer("up"); };
@@ -3668,7 +3668,7 @@ function update(force) {
   const rt = audio.playbackRate || 1;
   $("tCur").textContent = fmt(pos, book); $("tLeft").textContent = state.prefs.tt ? fmt(len / rt, book) : "-" + fmt((len - pos) / rt, book);
   $("pctBtn").textContent = D ? `${Math.floor((t / D) * 100)}\u00a0%` : "";
-  rows[i].querySelector(".prog > div").style.width = Math.min(100, (pos / len) * 100) + "%";
+  rows[i].querySelector(".prog > div").style.width = chapPct(c, t) + "%";
   const ps = audio.paused ? "p" : "s";
   if ($("play").dataset.s !== ps || !$("play").firstChild) { $("play").dataset.s = ps; $("play").innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE; }
   updatePills();
@@ -4672,7 +4672,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
    Cada versión lleva dentro novedades.json (la más nueva, primero). La versión nueva se descarga entera antes de avisar,
    así que sus novedades se leen de su copia guardada, también sin conexión. Se enseñan una sola vez: antes de actualizar
    o, si iOS o Android la han puesto solos al abrir la app, después. */
-const APP_V = "2.5", NEWS_SEEN = "abiblio.nov";
+const APP_V = "2.5.1", NEWS_SEEN = "abiblio.nov";
 const vnum = (v) => String(v).split(".").reduce((a, x, i) => a + (parseInt(x, 10) || 0) * [1e6, 1e3, 1][i], 0);
 async function readNews() {
   let best = [];

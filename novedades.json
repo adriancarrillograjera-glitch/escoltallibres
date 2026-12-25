@@ -1,4 +1,5 @@
 [
+  { "v": "2.5.1", "d": "2026-12-25", "fix": 1 },
   { "v": "2.5", "d": "2026-12-25", "n": [
     { "es": ["Copia automática", "Tu progreso se guarda solo en internet, cifrado. Actívala en Ajustes."],
       "ca": ["Còpia automàtica", "El teu progrés es desa sol a internet, xifrat. Activa-la a Ajustos."],
