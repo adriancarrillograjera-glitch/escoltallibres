@@ -1,4 +1,8 @@
 [
+  { "v": "2.6", "d": "2026-12-25", "n": [
+    { "es": ["Poner el widget", "Un botón en Ajustes lo coloca en la pantalla de inicio. Necesita la app 1.6."],
+      "ca": ["Posa el widget", "Un botó a Ajustos el col·loca a la pantalla d'inici. Necessita l'app 1.6."],
+      "en": ["Add the widget", "A button in Settings puts it on your home screen. Needs app 1.6."] } ] },
   { "v": "2.5.4", "d": "2026-12-25", "fix": 1 },
   { "v": "2.5.3", "d": "2026-12-25", "fix": 1 },
   { "v": "2.5.2", "d": "2026-12-25", "fix": 1 },
