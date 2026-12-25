@@ -1,4 +1,8 @@
 [
+  { "v": "2.5", "d": "2026-12-25", "n": [
+    { "es": ["Copia automática", "Tu progreso se guarda solo en internet, cifrado. Actívala en Ajustes."],
+      "ca": ["Còpia automàtica", "El teu progrés es desa sol a internet, xifrat. Activa-la a Ajustos."],
+      "en": ["Automatic backup", "Your progress saves itself online, encrypted. Turn it on in Settings."] } ] },
   { "v": "2.4", "d": "2026-12-25", "n": [
     { "es": ["Ajusta tu foto", "Muévela y amplíala dentro del círculo al elegirla."],
       "ca": ["Ajusta la teva foto", "Mou-la i amplia-la dins del cercle en triar-la."],
